@@ -149,6 +149,12 @@ miniBuf.width = 400; miniBuf.height = 400;
 const mctx = miniBuf.getContext("2d");
 mctx.imageSmoothingEnabled = false;
 
+// Буфер для маскирования скина по территории
+const maskBuf = document.createElement("canvas");
+maskBuf.width = 800; maskBuf.height = 800;
+const maskCtx = maskBuf.getContext("2d");
+maskCtx.imageSmoothingEnabled = false;
+
 const send=b=>{if(ws?.readyState===1)ws.send(b)};
 
 function shader(type,src){
@@ -705,11 +711,11 @@ function drawMini(){
   mctx.restore();
 }
 
-// Отрисовка скинов, обрезанных строго по форме территории (маска), с сохранением пропорций
+// Отрисовка скинов, обрезанных строго по форме территории (маска)
 function drawSkins(){
-  // Собираем границы (Bounding Box) для каждого игрока
   const rects = new Map();
   
+  // 1. Вычисляем границы (Bounding Box) и собираем карту клеток для каждого игрока
   for(const [k, cells] of tiles){
     const cx = k % COLS, cy = Math.floor(k / COLS);
     for(let i=0;i<cells.length;i++){
@@ -732,10 +738,7 @@ function drawSkins(){
     }
   }
   
-  // Создаем временный канвас для склейки (один раз на кадр)
-  const tempCanvas = document.createElement("canvas");
-  const tctx = tempCanvas.getContext("2d");
-  
+  // 2. Рисуем каждый скин с применением маски
   for(const [id, bbox] of rects){
     if(bbox.maxX < bbox.minX) continue;
     
@@ -743,75 +746,53 @@ function drawSkins(){
     const img = skins.get(nick);
     if(!img) continue;
     
-    // Добавляем отступ (padding), чтобы картинка не обрезалась, если часть тайлов еще не загружена
-    const pad = T * 2; // 2 тайла запаса со всех сторон
-    const tileMinX = Math.max(0, bbox.minX - pad);
-    const tileMinY = Math.max(0, bbox.minY - pad);
-    const tileMaxX = Math.min(COLS * T - 1, bbox.maxX + pad);
-    const tileMaxY = Math.min(Math.ceil(GRID / T) - 1, bbox.maxY + pad);
+    // Размеры территории в мировых координатах
+    const wx1 = bbox.minX * U;
+    const wy1 = bbox.minY * U;
+    const ww = (bbox.maxX + 1) * U - wx1;
+    const wh = (bbox.maxY + 1) * U - wy1;
     
-    const tw = tileMaxX - tileMinX + 1;
-    const th = tileMaxY - tileMinY + 1;
-    
-    // Перевод в мировые координаты с учетом сетки (чтобы картинка не "плавала")
-    const wx1 = tileMinX * U;
-    const wy1 = tileMinY * U;
-    const ww = tw * U;
-    const wh = th * U;
-    
-    // Настраиваем временный канвас
-    if (tempCanvas.width < ww || tempCanvas.height < wh) {
-      tempCanvas.width = Math.max(tempCanvas.width, ww);
-      tempCanvas.height = Math.max(tempCanvas.height, wh);
+    // Настраиваем размер буфера маски
+    if (maskBuf.width < ww || maskBuf.height < wh) {
+      maskBuf.width = Math.max(maskBuf.width, ww);
+      maskBuf.height = Math.max(maskBuf.height, wh);
     }
-    tctx.clearRect(0, 0, ww, wh);
+    maskCtx.clearRect(0, 0, ww, wh);
     
-    // Заполняем Path2D для сглаженной маски
-    const mask = new Path2D();
-    
-    // Функция для добавления квадратиков в Path2D (с небольшим перекрытием для сглаживания)
-    const stepU = U + 0.5;
-    
+    // Рисуем белые квадраты (маску) по клеткам территории игрока
+    maskCtx.fillStyle = "#fff";
     for(const [k, cells] of tiles){
       const cx = k % COLS, cy = Math.floor(k / COLS);
-      if (cx*T + T < tileMinX || cx*T > tileMaxX || cy*T + T < tileMinY || cy*T > tileMaxY) continue;
-      
+      // Пропускаем тайлы, которые заведомо вне Bounding Box
+      if (cx*T + T < bbox.minX || cx*T > bbox.maxX || 
+          cy*T + T < bbox.minY || cy*T > bbox.maxY) continue;
+          
       for(let i=0;i<cells.length;i++){
         if(cells[i] !== id) continue;
         const px = cx*T + (i % T);
         const py = cy*T + Math.floor(i / T);
-        
-        const lx = (px - tileMinX) * U;
-        const ly = (py - tileMinY) * U;
-        
-        // Рисуем с небольшим запасом (stepU) чтобы перекрыть стыки
-        mask.rect(lx, ly, stepU, stepU);
+        // Рисуем пиксель на маске (смещение относительно левого верхнего угла)
+        maskCtx.fillRect((px - bbox.minX) * U, (py - bbox.minY) * U, U, U);
       }
     }
     
-    // 1. Накладываем скин
-    tctx.save();
-    tctx.clip(mask); // Обрезаем по форме территории
+    // 3. Применяем маску с помощью глобального композитинга
+    // Создаем временный канвас для склейки
+    const tempCanvas = document.createElement("canvas");
+    tempCanvas.width = ww;
+    tempCanvas.height = wh;
+    const tctx = tempCanvas.getContext("2d");
     
-    // Картинка заполняет всю территорию, но сохраняет свои пропорции
-    const scale = Math.max(ww / img.width, wh / img.height);
-    const iw = img.width * scale;
-    const ih = img.height * scale;
-    const ix = (ww - iw) / 2;
-    const iy = (wh - ih) / 2;
+    // Рисуем скин
+    tctx.drawImage(img, 0, 0, ww, wh);
     
-    tctx.drawImage(img, ix, iy, iw, ih);
+    // Применяем маску (оставляем только там, где белый цвет)
+    tctx.globalCompositeOperation = "destination-in";
+    tctx.drawImage(maskBuf, 0, 0, ww, wh, 0, 0, ww, wh);
     
-    // 2. Рисуем обводку цветом игрока прямо по краю скина
-    tctx.globalCompositeOperation = "source-atop";
-    tctx.strokeStyle = css(id);
-    tctx.lineWidth = U * 1.5;
-    tctx.stroke(mask);
-    tctx.restore();
-    
-    // 3. Выводим на экран
+    // 4. Выводим результат на основной экран
     g.save();
-    g.drawImage(tempCanvas, 0, 0, ww, wh, wx1, wy1, ww, wh);
+    g.drawImage(tempCanvas, wx1, wy1);
     g.restore();
   }
 }
