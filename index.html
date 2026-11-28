@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Paperio 2</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#20333e;
+ color:#f6faef;font:15px "Trebuchet MS",system-ui,sans-serif}
+[hidden]{display:none!important}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#game{touch-action:none}
+button,input{font:inherit}
+button{cursor:pointer}
+.badge,#top,#card{background:#294451;border:2px solid #172c36;
+ border-radius:10px;box-shadow:0 3px 0 #172c36}
+#top{position:fixed;right:10px;top:10px;width:177px;padding:8px 10px;
+ pointer-events:none}
+#top header{color:#ffdd72;font-size:12px;font-weight:900;margin-bottom:4px}
+.row{display:grid;grid-template-columns:22px 8px minmax(0,1fr) auto;
+ gap:4px;align-items:center;font-size:12px;line-height:1.5}
+.row i{width:7px;height:7px;border-radius:2px}
+.row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mine{color:#ffe486}
+.extra{border-top:1px solid #819597;margin-top:4px;padding-top:4px}
+
+#chat{
+  position:fixed;left:12px;top:12px;
+  width:min(340px,calc(100vw - 280px));
+  max-height:min(230px,30vh);
+  display:flex;flex-direction:column;
+  pointer-events:none;user-select:none;-webkit-user-select:none;
+  z-index:10;
+}
+#chat[hidden]{display:none!important}
+#chatLog{
+  flex:1 1 auto;min-height:0;
+  max-height:min(230px,30vh);
+  overflow-y:auto;overflow-x:hidden;
+  font-size:14px;line-height:1.4;color:#fff;
+  pointer-events:auto;scrollbar-width:none;
+  text-shadow:0 1px 2px #000a,0 0 3px #0008;
+}
+#chatLog::-webkit-scrollbar{width:0;height:0;display:none}
+#chatLog div{margin-bottom:3px;font-weight:800;word-break:break-word;color:#fff}
+#chatLog .sys{color:#ff6b6b;font-weight:700}
+
+#chatInput{
+  position:fixed;left:50%;bottom:max(72px,12vh);
+  transform:translateX(-50%);
+  width:min(420px,calc(100vw - 32px));
+  z-index:60;padding:14px 18px;
+  border:0;border-radius:16px;
+  background:rgb(255 255 255 / 3%);
+  color:#fff;font:inherit;font-size:16px;font-weight:700;
+  outline:none;
+}
+#chatInput[hidden]{display:none!important}
+#chatInput::placeholder{color:#8fa6a8;font-weight:600}
+
+#chatBtn{
+  display:none;position:fixed;right:88px;
+  bottom:calc(14px + env(safe-area-inset-bottom,0px));
+  z-index:90;padding:6px 10px;border:0;background:none;
+  color:rgba(255,255,255,.72);font:inherit;font-size:12px;
+  font-weight:500;letter-spacing:.16em;text-transform:uppercase;
+  cursor:pointer;
+}
+@media(max-width:900px){#chatBtn{display:block}}
+
+#overlay{position:fixed;inset:0;display:grid;place-items:center;
+ background:#1426306b;padding:15px;overflow:auto}
+#card{padding:23px;width:min(350px,100%);border-width:3px}
+h1{margin:0;color:#ffda67;font:bold italic 46px/1.1 "Trebuchet MS",sans-serif;
+ letter-spacing:-3px;text-shadow:0 3px #885e39,0 5px #172e37}
+h1 small{color:#eff5df}
+p{line-height:1.45;color:#dfebea}
+input,#card button{width:100%;border:2px solid #19313a;border-radius:9px;padding:11px}
+input{color:#21373d;background:#f1f5ec;font-weight:800}
+#card button{margin-top:10px;font-weight:900}
+#play{background:#a7e777;color:#243922;box-shadow:0 3px #5a8748}
+#back{background:#476676;color:white}
+button:disabled{opacity:.5}
+.help{font-size:12px;color:#bad1d0;margin-bottom:0}
+@media(max-width:600px){#top{width:128px;padding:5px;right:5px;top:5px}
+.row{font-size:10px;grid-template-columns:15px 6px minmax(0,1fr) auto;gap:3px}
+#chat{left:calc(8px + env(safe-area-inset-left,0px));
+ top:calc(8px + env(safe-area-inset-top,0px));
+ width:min(210px,54vw);max-height:min(170px,26vh);z-index:40}
+#chatLog{max-height:min(170px,26vh);font-size:12px;line-height:1.35}
+#chatInput{bottom:max(96px,14vh);width:min(340px,calc(100vw - 24px));
+ padding:12px 14px;font-size:15px}}
+</style>
+</head>
+<body>
+<canvas id="field"></canvas>
+<canvas id="game"></canvas>
+<aside id="top" hidden>
+  <header>Leaderboard</header>
+  <div id="rows"></div>
+</aside>
+<div id="chat" hidden>
+  <div id="chatLog"></div>
+</div>
+<input id="chatInput" type="text" maxlength="80" placeholder="Сообщение…" autocomplete="off" hidden>
+<button id="chatBtn" type="button" hidden>Чат</button>
+<div id="overlay"><form id="card">
+<h1>Paper.io<small> 2</small></h1>
+<p id="msg">Подключение…</p>
+<input id="nick" maxlength="18" placeholder="Твой ник" autocomplete="nickname">
+<button id="play" disabled>Играть</button>
+<button type="button" id="back" hidden>Вернуться</button>
+<p class="help">Мышь — направление · Колесо — масштаб · Enter — чат<br>
+На телефоне тяни стик. Вернись на свою землю, чтобы замкнуть хвост.</p>
+</form></div>
+
+<script>
+"use strict";
+
+const $=id=>document.getElementById(id);
+const field=$("field"),canvas=$("game"),g=canvas.getContext("2d");
+const gl=field.getContext("webgl",{alpha:false,antialias:false,depth:false});
+const U=4,T=32,CH=128,COLS=33,TEX=1056;
+const tiles=new Map(),lines=new Map(),players=new Map(),names=new Map();
+const zone=new Map(), skins=new Map();
+const palette=new Uint8Array(256*3),decoder=new TextDecoder();
+const blank=new Uint8Array(T*T);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const diff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+const css=id=>`rgb(${palette[id*3]},${palette[id*3+1]},${palette[id*3+2]})`;
+
+let ws,online=false,me=0,cam=null,mouse=null,stick=null;
+let viewW=400,viewH=200,viewX=2100,viewY=2100;
+let w=1,h=1,dpr=1,z=1,factor=1,target=1.5;
+let lastFrame=performance.now(),lastAim=null,lastInput=0;
+let rank=[],landTex,colorTex,uniforms;
+let dirty=true,geometry=new Map();
+let miniDirty=true;
+
+// Список доступных скинов (ник -> имя файла)
+let availableSkins = new Map();
+let skinsLoaded = false;
+
+// Буфер мини-карты
+const miniBuf = document.createElement("canvas");
+miniBuf.width = 400; miniBuf.height = 400;
+const mctx = miniBuf.getContext("2d");
+mctx.imageSmoothingEnabled = false;
+
+const send=b=>{if(ws?.readyState===1)ws.send(b)};
+
+function shader(type,src){
+  const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+  return s;
+}
+function texture(slot,width,height,format,data){
+  gl.activeTexture(gl.TEXTURE0+slot);
+  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D,0,format,width,height,0,format,gl.UNSIGNED_BYTE,data);
+  return t;
+}
+function initGL(){
+  if(!gl)throw Error("Нужен браузер с включённым WebGL.");
+  const p=gl.createProgram();
+  gl.attachShader(p,shader(gl.VERTEX_SHADER,`
+    attribute vec2 pos;
+    void main(){gl_Position=vec4(pos,0.,1.);}
+  `));
+  gl.attachShader(p,shader(gl.FRAGMENT_SHADER,`
+    precision highp float;
+    uniform sampler2D land,colors;
+    uniform vec2 screen,center;
+    uniform float scale;
+    float idAt(vec2 q){return texture2D(land,(q+.5)/1056.).r;}
+    vec3 tint(float id){
+      vec3 floorC=vec3(.207,.285,.315);
+      if(id<.001)return floorC;
+      return mix(floorC,texture2D(colors,vec2((id*255.+.5)/256.,.5)).rgb,.75);
+    }
+    float score(float id,vec4 ids,vec4 ww){
+      return dot(vec4(1.)-step(vec4(.001),abs(ids-vec4(id))),ww);
+    }
+    void candidate(float v,vec4 ids,vec4 ww,inout float a,inout float b,
+                   inout float wa,inout float wb){
+      if(abs(v-a)<.001||abs(v-b)<.001)return;
+      float s=score(v,ids,ww);
+      if(s>wa){b=a;wb=wa;a=v;wa=s;}
+      else if(s>wb){b=v;wb=s;}
+    }
+    void main(){
+      vec2 p=center+vec2(gl_FragCoord.x-screen.x*.5,
+                         screen.y*.5-gl_FragCoord.y)/scale;
+      float radius=length(p-vec2(2100.));
+      if(radius>2092.){
+        float edge=smoothstep(2088.,2096.,radius);
+        gl_FragColor=vec4(mix(vec3(.207,.285,.315),vec3(.10,.15,.18),edge),1.);
+        return;
+      }
+      vec2 u=p/4.-.5,c=floor(u),f=fract(u);
+      vec4 ids=vec4(idAt(c),idAt(c+vec2(1.,0.)),
+                    idAt(c+vec2(0.,1.)),idAt(c+vec2(1.)));
+      vec4 ww=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y);
+      float a=ids.x,b=a,wa=score(a,ids,ww),wb=-1.;
+      candidate(ids.y,ids,ww,a,b,wa,wb);
+      candidate(ids.z,ids,ww,a,b,wa,wb);
+      candidate(ids.w,ids,ww,a,b,wa,wb);
+      float aa=clamp(.22/scale,.025,.34);
+      vec3 col=mix(tint(b),tint(a),smoothstep(-aa,aa,wa-wb));
+      vec2 d=mod(p+vec2(9.,17.),32.)-16.;
+      col+=vec3(.04)*(1.-smoothstep(.45,1.5,length(d)));
+      col=mix(col,vec3(.72,.79,.74),smoothstep(2088.,2091.,radius));
+      gl_FragColor=vec4(col,1.);
+    }
+  `));
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+  gl.useProgram(p);
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const pos=gl.getAttribLocation(p,"pos");
+  gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+  landTex=texture(0,TEX,TEX,gl.LUMINANCE,null);
+  colorTex=texture(1,256,1,gl.RGB,palette);
+  uniforms={};
+  for(const k of ["screen","center","scale"])
+    uniforms[k]=gl.getUniformLocation(p,k);
+  gl.uniform1i(gl.getUniformLocation(p,"land"),0);
+  gl.uniform1i(gl.getUniformLocation(p,"colors"),1);
+}
+function uploadTile(k,bytes){
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,landTex);
+  gl.texSubImage2D(gl.TEXTURE_2D,0,(k%COLS)*T,Math.floor(k/COLS)*T,
+                   T,T,gl.LUMINANCE,gl.UNSIGNED_BYTE,bytes);
+}
+function uploadPalette(){
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,colorTex);
+  gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,256,1,gl.RGB,gl.UNSIGNED_BYTE,palette);
+}
+function cell(x,y){
+  if(x<0||y<0||x>=1050||y>=1050)return 0;
+  return tiles.get((y>>5)*COLS+(x>>5))?.[(y&31)*32+(x&31)]||0;
+}
+function visualOwner(x,y){
+  x=x/U-.5;y=y/U-.5;
+  const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
+  const ids=[cell(ix,iy),cell(ix+1,iy),cell(ix,iy+1),cell(ix+1,iy+1)];
+  const ww=[(1-fx)*(1-fy),fx*(1-fy),(1-fx)*fy,fx*fy];
+  let best=-1,id=0;
+  for(const v of ids){
+    let s=0;for(let i=0;i<4;i++)if(ids[i]===v)s+=ww[i];
+    if(s>best){best=s;id=v}
+  }
+  return id;
+}
+function shore(a,b,id){
+  const len=Math.hypot(b.x-a.x,b.y-a.y)||1,dx=(b.x-a.x)/len,dy=(b.y-a.y)/len;
+  let lo=-5,hi=5;
+  if(visualOwner(a.x+dx*lo,a.y+dy*lo)!==id||
+     visualOwner(a.x+dx*hi,a.y+dy*hi)===id)return a;
+  for(let i=0;i<7;i++){
+    const m=(lo+hi)/2;
+    if(visualOwner(a.x+dx*m,a.y+dy*m)===id)lo=m;else hi=m;
+  }
+  return {x:a.x+dx*hi,y:a.y+dy*hi};
+}
+
+const pk=p=>`${Math.round(p.x*8)}:${Math.round(p.y*8)}`;
+function rebuild(){
+  const groups=new Map();
+  for(const bucket of lines.values())for(const [uid,l] of bucket){
+    let q=groups.get(uid);
+    if(!q)groups.set(uid,q={id:l.id,next:new Map(),ends:new Set()});
+    for(const e of l.edges){
+      q.next.set(e.from,e);q.ends.add(e.to);
+    }
+  }
+  geometry=new Map();
+  for(const [uid,q] of groups){
+    const chains=[],used=new Set();
+    function walk(e){
+      if(used.has(e.from))return;
+      const pts=[e.a],first=e.first;
+      let end=e.from;
+      while(e&&!used.has(e.from)){
+        used.add(e.from);pts.push(e.b);end=e.to;e=q.next.get(end);
+      }
+      chains.push({pts,first,end,cached:null});
+    }
+    for(const e of q.next.values())if(!q.ends.has(e.from))walk(e);
+    for(const e of q.next.values())walk(e);
+    geometry.set(uid,{id:q.id,chains});
+  }
+  dirty=false;
+}
+function fitted(pts,p){
+  const out=pts.slice();
+  while(out.length>=2){
+    const b=out.at(-1),a=out.at(-2);
+    if(Math.hypot(p.x-b.x,p.y-b.y)>12||
+       (p.x-b.x)*(b.x-a.x)+(p.y-b.y)*(b.y-a.y)>=0)break;
+    out.pop();
+  }
+  const last=out.at(-1);
+  if(Math.hypot(p.x-last.x,p.y-last.y)>.03)out.push({x:p.x,y:p.y});
+  return out;
+}
+function buildRibbonBase(pts,first,id){
+  const body=new Path2D(),root=new Path2D();
+  if(pts.length<2)return {body,root};
+  let points=pts;
+  if(first){
+    const start=shore(pts[0],pts[1],id);
+    const dx=pts[1].x-pts[0].x, dy=pts[1].y-pts[0].y;
+    const len=Math.hypot(dx,dy)||1;
+    const inset=5;
+    let a={x:start.x-dx/len*inset, y:start.y-dy/len*inset};
+    let travel=0;points=[];
+    for(let i=1;i<pts.length;i++){
+      const b=pts[i],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+      if(len<.001)continue;
+      const take=Math.min(len,7-travel),n=Math.max(1,Math.ceil(take/.6));
+      for(let j=1;j<=n;j++){
+        const d=take*j/n,t=(travel+d)/7,r=3.5*t*(2-t);
+        const x=a.x+dx*d/len,y=a.y+dy*d/len;
+        root.moveTo(x+r,y);root.arc(x,y,r,0,Math.PI*2);
+      }
+      travel+=take;
+      if(travel>=6.999){
+        points=[{x:a.x+dx*take/len,y:a.y+dy*take/len}];
+        if(take<len-.001)points.push(b);
+        points.push(...pts.slice(i+1));break;
+      }
+      a=b;
+    }
+  }
+  if(points.length>=2){
+    body.moveTo(points[0].x,points[0].y);
+    for(let i=1;i<points.length-1;i++){
+      const a=points[i],b=points[i+1];
+      body.quadraticCurveTo(a.x,a.y,(a.x+b.x)/2,(a.y+b.y)/2);
+    }
+    const e=points.at(-1);body.lineTo(e.x,e.y);
+  }
+  return {body,root};
+}
+function shoreMask(start,id){
+  const mask=new Path2D();
+  const x0=Math.floor(start.x)-10, y0=Math.floor(start.y)-10;
+  const x1=x0+20, y1=y0+20;
+  mask.rect(-100,-100,4400,y0+100);
+  mask.rect(-100,y1,4400,4300-y1);
+  mask.rect(-100,y0,x0+100,20);
+  mask.rect(x1,y0,4300-x1,20);
+  const step=.5;
+  for(let y=y0;y<y1;y+=step){
+    let from=null;
+    for(let x=x0;x<=x1;x+=step){
+      const visible=x<x1 && visualOwner(x+step/2,y+step/2)!==id;
+      if(visible && from===null)from=x;
+      if(!visible && from!==null){
+        mask.rect(from,y,x-from,step);
+        from=null;
+      }
+    }
+  }
+  return mask;
+}
+
+function paintRibbon(r,id){
+  g.save();
+  if(r.mask)g.clip(r.mask);
+  g.fillStyle=g.strokeStyle=css(id);
+  g.fill(r.root);
+  g.stroke(r.body);
+  g.restore();
+}
+
+const exitMasks=new WeakMap();
+const makeRibbon=function(pts,first,id){
+  const r=buildRibbonBase(pts,first,id);
+  if(first && pts.length>=2){
+    const start=pts[0];
+    let mask=exitMasks.get(start);
+    if(!mask){
+      mask=shoreMask(start,id);
+      exitMasks.set(start,mask);
+    }
+    r.mask=mask;
+  }
+  return r;
+};
+
+function drawTails(){
+  if(dirty)rebuild();
+  g.lineWidth=7;g.lineCap=g.lineJoin="round";
+  const heads=new Map(),joined=new Set();
+  for(const p of players.values())if(p.uid)heads.set(p.uid,p);
+  for(const [uid,q] of geometry){
+    const p=heads.get(uid);
+    for(const c of q.chains){
+      if(p&&c.end===pk(p.anchor)){
+        paintRibbon(makeRibbon(fitted(c.pts,p),c.first,q.id),q.id);joined.add(uid);
+      }else{
+        c.cached??=makeRibbon(c.pts,c.first,q.id);paintRibbon(c.cached,q.id);
+      }
+    }
+  }
+  for(const p of heads.values())if(!joined.has(p.uid)){
+    if(p.first){
+      const s=shore(p.anchor,{x:p.anchor.x+p.dx,y:p.anchor.y+p.dy},p.id);
+      if((p.x-s.x)*p.dx+(p.y-s.y)*p.dy<=0)continue;
+    }
+    paintRibbon(makeRibbon([p.anchor,p],p.first,p.id),p.id);
+  }
+}
+
+function resize(){
+  w=canvas.clientWidth;h=canvas.clientHeight;dpr=Math.min(devicePixelRatio||1,2);
+  for(const c of [field,canvas]){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+}
+addEventListener("resize",resize);resize();
+canvas.addEventListener("wheel",e=>{
+  if(!me||!$("overlay").hidden)return;
+  e.preventDefault();
+  const d=clamp(e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?h:1),-240,240);
+  target=clamp(target*Math.exp(-d*.0019),.35,4);
+},{passive:false});
+canvas.onpointerdown=e=>{
+  if(!me||!$("chatInput").hidden)return;
+  if(e.pointerType==="mouse")mouse={x:e.clientX,y:e.clientY};
+  else if(!stick){
+    canvas.setPointerCapture(e.pointerId);
+    stick={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY};
+  }
+};
+canvas.onpointermove=e=>{
+  if(!me)return;
+  if(e.pointerType==="mouse")mouse={x:e.clientX,y:e.clientY};
+  else if(stick?.id===e.pointerId){stick.x=e.clientX;stick.y=e.clientY}
+};
+canvas.onpointerup=canvas.onpointercancel=e=>{if(stick?.id===e.pointerId)stick=null};
+addEventListener("blur",()=>{mouse=stick=null});
+
+function reset(){
+  for(const k of tiles.keys())uploadTile(k,blank);
+  tiles.clear();lines.clear();geometry.clear();players.clear();zone.clear();dirty=true;
+  me=0;cam=mouse=stick=null;lastAim=null;miniDirty=true;
+  $("overlay").hidden=false;$("top").hidden=true;$("back").hidden=true;
+  $("chat").hidden=true;$("chatInput").hidden=true;$("chatBtn").hidden=true;
+  $("chatLog").replaceChildren();
+}
+function table(){
+  const dest=$("rows");dest.replaceChildren();
+  const mine=rank.findIndex(r=>r.id===me),list=rank.slice(0,10);
+  if(mine>=10)list.push(rank[mine]);
+  list.forEach((r,i)=>{
+    const row=document.createElement("div"),num=document.createElement("b");
+    const dot=document.createElement("i"),name=document.createElement("span");
+    const score=document.createElement("b");
+    row.className="row"+(r.id===me?" mine":"")+(i===10?" extra":"");
+    num.textContent=(i===10?mine+1:i+1)+".";
+    dot.style.background=css(r.id);name.textContent=names.get(r.id)||"Игрок";
+    score.textContent=(r.pct/100).toFixed(r.pct>=1000?0:1)+"%";
+    row.append(num,dot,name,score);dest.append(row);
+  });
+}
+function chatLine(text,id=null,name=null){
+  const log=$("chatLog"),row=document.createElement("div");
+  if(id===null){
+    row.className="sys";
+    row.textContent=text;
+  }else{
+    if(name){
+      const nm=document.createElement("span");
+      nm.style.color=css(id);
+      nm.textContent=name+": ";
+      row.append(nm);
+    }
+    const tx=document.createElement("span");
+    tx.style.color="#fff";
+    tx.textContent=text;
+    row.append(tx);
+  }
+  log.append(row);
+  while(log.childElementCount>40)log.firstElementChild.remove();
+  log.scrollTop=log.scrollHeight;
+}
+function sample(p,now){
+  const f=clamp((now-p.time)/50,0,1);
+  p.x=p.sx+(p.tx-p.sx)*f;p.y=p.sy+(p.ty-p.sy)*f;
+  p.a=p.sa+diff(p.ta,p.sa)*f;
+}
+function connect(){
+  ws = new WebSocket("ws://127.0.0.1:8080");
+  ws.binaryType="arraybuffer";
+  ws.onmessage=({data})=>{
+    const b=new Uint8Array(data),v=new DataView(data);
+    const u16=o=>v.getUint16(o,true),u32=o=>v.getUint32(o,true);
+    switch(b[0]){
+      case 1:
+        viewW=u16(1);viewH=u16(3);online=true;$("play").disabled=false;
+        $("msg").textContent="Выбери ник и выходи на поле.";break;
+      case 2:{
+        viewX=u16(2)/8;viewY=u16(4)/8;
+        const seen=new Set(),now=performance.now();
+        for(let i=0,o=6;i<b[1];i++,o+=22){
+          const id=b[o],gen=u32(o+1),x=u16(o+5)/8,y=u16(o+7)/8;
+          const a=v.getInt16(o+9,true)/9000;
+          let p=players.get(id);
+          if(!p||p.gen!==gen)p={id,gen,x,y,a};else sample(p,now);
+          Object.assign(p,{sx:p.x,sy:p.y,sa:p.a,tx:x,ty:y,ta:a,time:now,
+            uid:u32(o+11),anchor:{x:u16(o+15)/8,y:u16(o+17)/8},
+            first:!!b[o+19],dx:v.getInt8(o+20)/127,dy:v.getInt8(o+21)/127});
+          players.set(id,p);seen.add(id);
+        }
+        for(const id of players.keys())if(!seen.has(id))players.delete(id);
+        break;
+      }
+      case 3:{
+        const k=u16(1),a=new Uint8Array(T*T);let n=0;
+        for(let o=3;o<b.length;o+=3){const len=u16(o+1);a.fill(b[o],n,n+len);n+=len}
+        tiles.set(k,a);uploadTile(k,a);dirty=true;break;
+      }
+      case 4:{
+        const k=u16(1),uid=u32(3);
+        let bucket=lines.get(k);if(!bucket)lines.set(k,bucket=new Map());
+        let l=bucket.get(uid);if(!l)bucket.set(uid,l={id:b[7],edges:[]});
+        for(let o=8;o<b.length;o+=9){
+          const a={x:u16(o)/8,y:u16(o+2)/8},end={x:u16(o+4)/8,y:u16(o+6)/8};
+          l.edges.push({a,b:end,from:pk(a),to:pk(end),first:!!b[o+8]});
+        }
+        dirty=true;break;
+      }
+      case 5:reset();$("msg").textContent="Контур потерян. Нажми «Играть» для респавна.";break;
+      case 6:
+        reset();me=b[1];$("overlay").hidden=true;$("top").hidden=false;
+        $("chat").hidden=false;$("chatBtn").hidden=false;
+        $("nick").blur();table();break;
+      case 7:{
+        const k=u16(1);tiles.delete(k);lines.delete(k);uploadTile(k,blank);dirty=true;break;
+      }
+      case 8:lines.get(u16(1))?.delete(u32(3));dirty=true;break;
+      case 9:{
+        names.clear();let o=2;
+        for(let i=0;i<b[1];i++){
+          const id=b[o++];palette.set(b.subarray(o,o+3),id*3);o+=3;
+          const n=b[o++];const nick=decoder.decode(b.subarray(o,o+n));
+          names.set(id,nick);o+=n;
+          
+          // Загружаем скин ТОЛЬКО если ник есть в id.txt
+          if(skinsLoaded && availableSkins.has(nick) && !skins.has(nick)){
+            const file = availableSkins.get(nick);
+            const img=new Image();
+            img.onload=()=>{ skins.set(nick, img); dirty=true; };
+            img.onerror=()=>{ skins.set(nick, null); };
+            img.src=`skins/${encodeURIComponent(file)}.png`;
+          }
+        }
+        uploadPalette();table();break;
+      }
+      case 10:
+        rank=[];
+        for(let i=0,o=2;i<b[1];i++,o+=5)
+          rank.push({id:b[o],pct:u32(o+1)});
+        table();
+        break;
+      case 12:{
+        const n=u16(1);
+        let o=3;
+        for(let i=0;i<n;i++){
+          const k=u16(o),id=b[o+2],share=b[o+3];
+          o+=4;
+          if(id)zone.set(k,{id,share});else zone.delete(k);
+        }
+        miniDirty=true;break;
+      }
+      case 21:{
+        const id=b[1],len=b[2];
+        const text=decoder.decode(b.subarray(3,3+len));
+        chatLine(text,id,names.get(id)||"Игрок");
+        break;
+      }
+      case 22:{
+        const len=b[1];
+        const text=decoder.decode(b.subarray(2,2+len));
+        chatLine(text,null);
+        console.log("%c"+text,"color:#ff4444;font-weight:bold");
+        break;
+      }
+    }
+  };
+  ws.onclose=()=>{
+    online=false;reset();names.clear();rank=[];
+    $("play").disabled=true;$("msg").textContent="Связь потеряна. Переподключение…";
+    setTimeout(connect,1500);
+  };
+}
+
+// 1. Загружаем список ников и файлов из id.txt
+fetch("id.txt")
+  .then(r => r.text())
+  .then(txt => {
+    const lines = txt.split("\n").map(l => l.trim()).filter(l => l.length > 0);
+    for (const line of lines) {
+      const parts = line.split(":");
+      if (parts.length >= 2) {
+        const nick = parts[0].trim();
+        const file = parts[1].trim(); // имя файла без .png
+        if (nick && file) availableSkins.set(nick, file);
+      } else if (parts.length === 1 && parts[0]) {
+        availableSkins.set(parts[0], parts[0]);
+      }
+    }
+    skinsLoaded = true;
+    dirty = true;
+  })
+  .catch(() => {
+    console.warn("id.txt не найден, скины отключены.");
+    skinsLoaded = true;
+  });
+
+try{$("nick").value=localStorage.polyanaNick||""}catch{}
+$("card").onsubmit=e=>{
+  e.preventDefault();if(!online)return;
+  const nick=$("nick").value.trim()||"Гость";
+  try{localStorage.polyanaNick=nick}catch{}
+  const n=new TextEncoder().encode(nick),b=new Uint8Array(n.length+1);
+  b[0]=16;b.set(n,1);send(b);if(me)$("overlay").hidden=true;
+};
+$("back").onclick=()=>$("overlay").hidden=true;
+
+const chatInput=$("chatInput");
+function openChat(){
+  if(!me||!online)return;
+  chatInput.hidden=false;
+  setTimeout(()=>chatInput.focus(),0);
+}
+function closeChat(){
+  chatInput.hidden=true;
+  chatInput.value="";
+  chatInput.blur();
+  mouse=stick=null;
+}
+function sendChat(){
+  const text=chatInput.value.trim();
+  if(!text){closeChat();return}
+  const n=new TextEncoder().encode(text);
+  const b=new Uint8Array(n.length+1);
+  b[0]=20;b.set(n,1);send(b);
+  closeChat();
+}
+chatInput.addEventListener("keydown",e=>{
+  if(e.key==="Enter"){e.preventDefault();sendChat()}
+  else if(e.key==="Escape"){e.preventDefault();closeChat()}
+});
+chatInput.addEventListener("blur",()=>{
+  if(!chatInput.hidden)closeChat();
+});
+addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&chatInput.hidden&&me&&$("overlay").hidden){
+    e.preventDefault();openChat();
+  }
+});
+$("chatBtn").onclick=openChat;
+
+function drawMini(){
+  if(!miniDirty)return;
+  miniDirty=false;
+  const size=miniBuf.width;
+  mctx.clearRect(0,0,size,size);
+  mctx.save();
+  mctx.beginPath();
+  mctx.arc(size/2,size/2,size/2-2,0,Math.PI*2);
+  mctx.clip();
+  
+  mctx.fillStyle="#172c36";
+  mctx.fillRect(0,0,size,size);
+  
+  const cellPx=size/COLS;
+  for(const [k,z] of zone){
+    const cx=k%COLS,cy=Math.floor(k/COLS);
+    mctx.fillStyle=css(z.id);
+    mctx.fillRect(cx*cellPx, cy*cellPx, cellPx+1, cellPx+1);
+  }
+  
+  const self=players.get(me);
+  if(self){
+    const x=(self.x/4200)*size,y=(self.y/4200)*size;
+    mctx.beginPath();
+    mctx.arc(x,y,Math.max(4,size*0.02),0,Math.PI*2);
+    mctx.fillStyle="#fff";
+    mctx.strokeStyle="#172c36";
+    mctx.lineWidth=Math.max(2,size*0.01);
+    mctx.fill();
+    mctx.stroke();
+  }
+  mctx.restore();
+}
+
+// Отрисовка скинов на территории
+function drawSkins(){
+  const rects = new Map();
+  
+  for(const [k, cells] of tiles){
+    const cx = k % COLS, cy = Math.floor(k / COLS);
+    for(let i=0;i<cells.length;i++){
+      const id = cells[i];
+      if(!id) continue;
+      const nick = names.get(id);
+      const img = skins.get(nick);
+      if(!img) continue;
+      
+      if(!rects.has(id)) rects.set(id, {minX: 99999, minY: 99999, maxX: -99999, maxY: -99999});
+      const r = rects.get(id);
+      
+      const px = cx*T + (i % T);
+      const py = cy*T + Math.floor(i / T);
+      
+      r.minX = Math.min(r.minX, px);
+      r.minY = Math.min(r.minY, py);
+      r.maxX = Math.max(r.maxX, px);
+      r.maxY = Math.max(r.maxY, py);
+    }
+  }
+  
+  for(const [id, bbox] of rects){
+    if(bbox.maxX < bbox.minX) continue;
+    
+    const nick = names.get(id);
+    const img = skins.get(nick);
+    if(!img) continue;
+    
+    const wx1 = bbox.minX * U;
+    const wy1 = bbox.minY * U;
+    const wx2 = (bbox.maxX + 1) * U;
+    const wy2 = (bbox.maxY + 1) * U;
+    
+    const ww = wx2 - wx1;
+    const wh = wy2 - wy1;
+    
+    g.save();
+    g.drawImage(img, wx1, wy1, ww, wh);
+    g.restore();
+  }
+}
+
+function draw(now){
+  requestAnimationFrame(draw);
+  const dt=Math.min(.08,(now-lastFrame)/1000);lastFrame=now;
+  factor+=(target-factor)*(1-Math.exp(-dt*13));
+  z=clamp(Math.min(w,h)/720,.83,1.2)*factor;
+  for(const p of players.values())sample(p,now);
+  const self=players.get(me);
+  if(self){
+    if(!cam)cam={x:self.x,y:self.y};
+    const k=1-Math.exp(-dt*15);cam.x+=(self.x-cam.x)*k;cam.y+=(self.y-cam.y)*k;
+  }
+  const cx=cam?.x??2100,cy=cam?.y??2100;
+  gl.viewport(0,0,field.width,field.height);
+  gl.uniform2f(uniforms.screen,field.width,field.height);
+  gl.uniform2f(uniforms.center,cx,cy);
+  gl.uniform1f(uniforms.scale,z*dpr);gl.drawArrays(gl.TRIANGLES,0,3);
+  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+  
+  drawMini();
+
+  if(!self)return;
+  const ox=w/2-cx*z,oy=h/2-cy*z;
+  if($("overlay").hidden&&chatInput.hidden&&now-lastInput>=30){
+    let dx=0,dy=0;
+    if(stick){dx=stick.x-stick.ox;dy=stick.y-stick.oy}
+    else if(mouse){dx=mouse.x-ox-self.x*z;dy=mouse.y-oy-self.y*z}
+    if(Math.hypot(dx,dy)>6){
+      const a=Math.atan2(dy,dx);
+      if(lastAim===null||Math.abs(diff(a,lastAim))>.008){
+        const b=new Uint8Array(3);b[0]=17;
+        new DataView(b.buffer).setInt16(1,Math.round(a*9000),true);send(b);lastAim=a;
+      }
+    }
+    lastInput=now;
+  }
+  
+  g.save();g.translate(ox,oy);g.scale(z,z);
+  g.beginPath();g.rect(viewX-viewW/2,viewY-viewH/2,viewW,viewH);g.clip();
+  
+  // 1. Рисуем скины территорий
+  drawSkins();
+  
+  // 2. Рисуем хвосты (плоско)
+  drawTails();
+  
+  // 3. Головы змей (плоско)
+  for(const p of players.values()){
+    let headX = p.x, headY = p.y;
+    if(p.id === me){
+      const dx = p.x - cx, dy = p.y - cy;
+      const k = 1 - Math.exp(-dt / 0.120);
+      p.headDX ??= dx;
+      p.headDY ??= dy;
+      p.headDX += (dx - p.headDX) * k;
+      p.headDY += (dy - p.headDY) * k;
+      headX = cx + p.headDX;
+      headY = cy + p.headDY;
+    }
+    g.save();g.translate(headX,headY);g.rotate(p.a);
+    g.fillStyle=css(p.id);g.strokeStyle=p.id===me?"#fff9df":"#e7efdf";
+    g.lineWidth=p.id===me?2.5:1.3;
+    
+    g.beginPath();g.roundRect(-10,-10,20,20,4);g.fill();g.stroke();
+    // Блик
+    g.fillStyle="#ffffff65";g.fillRect(4,-5,2,10);
+    g.restore();
+    
+    if(p.id!==me){
+      const text=names.get(p.id)||"";
+      g.textAlign="center";g.font="bold 12px system-ui";g.lineWidth=3;
+      g.strokeStyle="#263d44";g.strokeText(text,p.x,p.y-16);
+      g.fillStyle="#f3f8ed";g.fillText(text,p.x,p.y-16);
+    }
+  }
+  g.restore();
+
+  if(stick){
+    const dx=stick.x-stick.ox,dy=stick.y-stick.oy,k=Math.min(1,38/(Math.hypot(dx,dy)||1));
+    g.fillStyle="#eef7e133";g.beginPath();g.arc(stick.ox,stick.oy,43,0,7);g.fill();
+    g.fillStyle="#eef7e1aa";g.beginPath();g.arc(stick.ox+dx*k,stick.oy+dy*k,15,0,7);g.fill();
+  }
+
+  // Мини-карта
+  if(me){
+    const miniSize = Math.min(w, h) * 0.15; 
+    const margin = 16;
+    const mx = w - miniSize - margin;
+    const my = h - miniSize - margin;
+
+    g.save();
+    g.beginPath();
+    g.arc(mx + miniSize/2, my + miniSize/2, miniSize/2 + 2, 0, Math.PI*2);
+    g.fillStyle = "#172c36";
+    g.fill();
+    
+    g.beginPath();
+    g.arc(mx + miniSize/2, my + miniSize/2, miniSize/2, 0, Math.PI*2);
+    g.clip();
+    g.imageSmoothingEnabled = false;
+    g.drawImage(miniBuf, mx, my, miniSize, miniSize);
+    g.restore();
+  }
+}
+try{initGL();connect();requestAnimationFrame(draw)}
+catch(e){$("msg").textContent="Не удалось открыть поле: "+e.message}
+</script>
+</body>
+</html>
