@@ -1,1 +1,7 @@
 динозавр:d28vn
+russia:d1
+south korea:d2
+turkey:d3
+united kingdom:d4
+usa:d5
+ussr:d6
