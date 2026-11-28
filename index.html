@@ -499,7 +499,7 @@ function sample(p,now){
   p.a=p.sa+diff(p.ta,p.sa)*f;
 }
 function connect(){
-  ws = new WebSocket("ws://127.0.0.1:8080");
+  ws = new WebSocket("wss://server.slither.su:6001");
   ws.binaryType="arraybuffer";
   ws.onmessage=({data})=>{
     const b=new Uint8Array(data),v=new DataView(data);
