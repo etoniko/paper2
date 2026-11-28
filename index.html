@@ -124,7 +124,8 @@ const field=$("field"),canvas=$("game"),g=canvas.getContext("2d");
 const gl=field.getContext("webgl",{alpha:false,antialias:false,depth:false});
 const U=4,T=32,CH=128,COLS=33,TEX=1056;
 const tiles=new Map(),lines=new Map(),players=new Map(),names=new Map();
-const zone=new Map(), skins=new Map();
+const zone=new Map(), skins=new Map(), skinTiles=new Map();
+const dirtySkinTiles=new Set(), loadingSkins=new Set();
 const palette=new Uint8Array(256*3),decoder=new TextDecoder();
 const blank=new Uint8Array(T*T);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -148,16 +149,6 @@ const miniBuf = document.createElement("canvas");
 miniBuf.width = 400; miniBuf.height = 400;
 const mctx = miniBuf.getContext("2d");
 mctx.imageSmoothingEnabled = false;
-
-// Буфер для маскирования скина по территории
-const maskBuf = document.createElement("canvas");
-maskBuf.width = 800; maskBuf.height = 800;
-const maskCtx = maskBuf.getContext("2d");
-maskCtx.imageSmoothingEnabled = false;
-
-// Буфер для склейки скина с маской и сглаживания краёв
-const tempBuf = document.createElement("canvas");
-const tctx = tempBuf.getContext("2d");
 
 const send=b=>{if(ws?.readyState===1)ws.send(b)};
 
@@ -461,7 +452,8 @@ addEventListener("blur",()=>{mouse=stick=null});
 
 function reset(){
   for(const k of tiles.keys())uploadTile(k,blank);
-  tiles.clear();lines.clear();geometry.clear();players.clear();zone.clear();dirty=true;
+  tiles.clear();lines.clear();geometry.clear();players.clear();zone.clear();
+  skinTiles.clear();dirtySkinTiles.clear();dirty=true;
   me=0;cam=mouse=stick=null;lastAim=null;miniDirty=true;
   $("overlay").hidden=false;$("top").hidden=true;$("back").hidden=true;
   $("chat").hidden=true;$("chatInput").hidden=true;$("chatBtn").hidden=true;
@@ -537,7 +529,7 @@ function connect(){
       case 3:{
         const k=u16(1),a=new Uint8Array(T*T);let n=0;
         for(let o=3;o<b.length;o+=3){const len=u16(o+1);a.fill(b[o],n,n+len);n+=len}
-        tiles.set(k,a);uploadTile(k,a);dirty=true;break;
+        tiles.set(k,a);uploadTile(k,a);dirtySkinTiles.add(k);dirty=true;break;
       }
       case 4:{
         const k=u16(1),uid=u32(3);
@@ -555,7 +547,8 @@ function connect(){
         $("chat").hidden=false;$("chatBtn").hidden=false;
         $("nick").blur();table();break;
       case 7:{
-        const k=u16(1);tiles.delete(k);lines.delete(k);uploadTile(k,blank);dirty=true;break;
+        const k=u16(1);tiles.delete(k);lines.delete(k);uploadTile(k,blank);
+        dirtySkinTiles.add(k);dirty=true;break;
       }
       case 8:lines.get(u16(1))?.delete(u32(3));dirty=true;break;
       case 9:{
@@ -565,16 +558,9 @@ function connect(){
           const n=b[o++];const nick=decoder.decode(b.subarray(o,o+n));
           names.set(id,nick);o+=n;
           
-          // Загружаем скин ТОЛЬКО если ник есть в id.txt
-          if(skinsLoaded && availableSkins.has(nick) && !skins.has(nick)){
-            const file = availableSkins.get(nick);
-            const img=new Image();
-            img.onload=()=>{ skins.set(nick, img); dirty=true; };
-            img.onerror=()=>{ skins.set(nick, null); };
-            img.src=`skins/${encodeURIComponent(file)}.png`;
-          }
+          loadSkin(nick);
         }
-        uploadPalette();table();break;
+        invalidateAllSkinTiles();uploadPalette();table();break;
       }
       case 10:
         rank=[];
@@ -615,6 +601,22 @@ function connect(){
 }
 
 // 1. Загружаем список ников и файлов из id.txt
+function invalidateAllSkinTiles(){
+  skinTiles.clear();
+  for(const k of tiles.keys())dirtySkinTiles.add(k);
+}
+function loadSkin(nick){
+  if(!skinsLoaded||!availableSkins.has(nick)||skins.has(nick)||loadingSkins.has(nick))return;
+  loadingSkins.add(nick);
+  const img=new Image();
+  img.onload=()=>{
+    loadingSkins.delete(nick);skins.set(nick,img);invalidateAllSkinTiles();
+  };
+  img.onerror=()=>{
+    loadingSkins.delete(nick);skins.set(nick,null);
+  };
+  img.src=`skins/${encodeURIComponent(availableSkins.get(nick))}.png`;
+}
 fetch("id.txt")
   .then(r => r.text())
   .then(txt => {
@@ -630,7 +632,7 @@ fetch("id.txt")
       }
     }
     skinsLoaded = true;
-    dirty = true;
+    for(const nick of names.values())loadSkin(nick);
   })
   .catch(() => {
     console.warn("id.txt не найден, скины отключены.");
@@ -715,126 +717,73 @@ function drawMini(){
   mctx.restore();
 }
 
-// === Отрисовка скинов территорий ===
-// Скин привязан к территории в МИРОВЫХ координатах:
-//   - размер тайла скина фиксирован (SKIN_TILE = 32 мировых px),
-//     поэтому зум/обзор игрока никак не влияют на размер скина;
-//   - при росте/сжатии территории просто меняется количество
-//     затайленных клеток, а не масштаб картинки;
-//   - края зоны сглажены: клетки маски рисуются со скруглением
-//     (roundRect) и с небольшим перекрытием, а при композитинге
-//     включается imageSmoothing для мягких границ.
-function drawSkins(){
-  // Фиксированный размер одного тайла скина в мировых пикселях.
-  // Клетка территории = T px, значит один тайл покрывает T/SKIN_TILE часть клетки.
-  const SKIN_TILE = 32;
-  // Перекрытие клеток маски, чтобы между соседними клетками не было шва
-  const OVERLAP = 0.6;
-  // Радиус скругления маски (в мировых px)
-  const RADIUS = 1.2;
+// Each 32x32 map tile is composited once and redrawn from cache until it changes.
+function drawSkins(cx,cy){
+  const tileWorld=T*U,repeat=32/U;
+  const minX=clamp(Math.floor((cx-w/(2*z))/tileWorld)-1,0,COLS-1);
+  const maxX=clamp(Math.floor((cx+w/(2*z))/tileWorld)+1,0,COLS-1);
+  const minY=clamp(Math.floor((cy-h/(2*z))/tileWorld)-1,0,COLS-1);
+  const maxY=clamp(Math.floor((cy+h/(2*z))/tileWorld)+1,0,COLS-1);
 
-  const rects = new Map();
-
-  // 1. Bounding box по каждому игроку (в клетках территории)
-  for(const [k, cells] of tiles){
-    const cx = k % COLS, cy = Math.floor(k / COLS);
-    for(let i=0;i<cells.length;i++){
-      const id = cells[i];
-      if(!id) continue;
-      const nick = names.get(id);
-      const img = skins.get(nick);
-      if(!img) continue;
-
-      if(!rects.has(id)) rects.set(id, {minX: 99999, minY: 99999, maxX: -99999, maxY: -99999});
-      const r = rects.get(id);
-      const px = cx*T + (i % T);
-      const py = cy*T + Math.floor(i / T);
-      if(px < r.minX) r.minX = px;
-      if(py < r.minY) r.minY = py;
-      if(px > r.maxX) r.maxX = px;
-      if(py > r.maxY) r.maxY = py;
-    }
-  }
-
-  // 2. Рисуем каждый скин поверх территории игрока
-  for(const [id, bbox] of rects){
-    if(bbox.maxX < bbox.minX) continue;
-
-    const nick = names.get(id);
-    const img = skins.get(nick);
-    if(!img) continue;
-
-    // Размеры территории в МИРОВЫХ координатах (без учёта зума)
-    const wx1 = bbox.minX * U;
-    const wy1 = bbox.minY * U;
-    const ww  = (bbox.maxX + 1) * U - wx1;
-    const wh  = (bbox.maxY + 1) * U - wy1;
-    if(ww <= 0 || wh <= 0) continue;
-
-    // Настраиваем размер буфера маски
-    if (maskBuf.width  < ww) maskBuf.width  = ww;
-    if (maskBuf.height < wh) maskBuf.height = wh;
-    maskCtx.clearRect(0, 0, ww, wh);
-
-    // Рисуем маску: клетки территории игрока, со скруглением и перекрытием.
-    maskCtx.fillStyle = "#fff";
-    maskCtx.beginPath();
-    for(const [k, cells] of tiles){
-      const cx = k % COLS, cy = Math.floor(k / COLS);
-      if (cx*T + T < bbox.minX || cx*T > bbox.maxX ||
-          cy*T + T < bbox.minY || cy*T > bbox.maxY) continue;
-
+  g.imageSmoothingEnabled=true;
+  for(let ty=minY;ty<=maxY;ty++)for(let tx=minX;tx<=maxX;tx++){
+    const k=ty*COLS+tx;
+    if(dirtySkinTiles.has(k)){
+      dirtySkinTiles.delete(k);
+      const cells=tiles.get(k);
+      if(!cells){skinTiles.delete(k);continue}
+      const owners=new Map();
       for(let i=0;i<cells.length;i++){
-        if(cells[i] !== id) continue;
-        const px = cx*T + (i % T);
-        const py = cy*T + Math.floor(i / T);
-        // Координаты в локальной системе маски (от bbox.minX/minY)
-        const lx = (px - bbox.minX) * U;
-        const ly = (py - bbox.minY) * U;
-        // Клетка U×U мировых px, со скруглением и перекрытием
-        const x = lx - OVERLAP;
-        const y = ly - OVERLAP;
-        const s = U + OVERLAP * 2;
-        if (typeof maskCtx.roundRect === "function") {
-          maskCtx.roundRect(x, y, s, s, RADIUS);
-        } else {
-          maskCtx.rect(x, y, s, s);
+        const id=cells[i];
+        if(!id)continue;
+        const img=skins.get(names.get(id));
+        if(!img)continue;
+        let indices=owners.get(id);
+        if(!indices)owners.set(id,indices=[]);
+        indices.push(i);
+      }
+
+      const overlays=[];
+      for(const [id,indices] of owners){
+        const image=skins.get(names.get(id));
+        const buffer=document.createElement("canvas");
+        buffer.width=buffer.height=T+2;
+        const ctx=buffer.getContext("2d");
+        ctx.save();
+        ctx.beginPath();
+        for(const i of indices){
+          const x=i%T,y=Math.floor(i/T);
+          if(typeof ctx.roundRect==="function")ctx.roundRect(x+.9,y+.9,1.2,1.2,.18);
+          else ctx.rect(x+1,y+1,1,1);
         }
+        ctx.clip();
+        ctx.imageSmoothingEnabled=true;
+        // The repeat is anchored to map coordinates, not to an owner's territory bounds.
+        for(let y=1-repeat;y<T+1;y+=repeat)
+          for(let x=1-repeat;x<T+1;x+=repeat)
+          ctx.drawImage(image,x,y,repeat,repeat);
+        ctx.restore();
+
+        ctx.beginPath();
+        for(const i of indices){
+          const x=i%T,y=Math.floor(i/T),gx=tx*T+x,gy=ty*T+y;
+          if(cell(gx-1,gy)!==id){ctx.moveTo(x+1,y+1);ctx.lineTo(x+1,y+2)}
+          if(cell(gx+1,gy)!==id){ctx.moveTo(x+2,y+1);ctx.lineTo(x+2,y+2)}
+          if(cell(gx,gy-1)!==id){ctx.moveTo(x+1,y+1);ctx.lineTo(x+2,y+1)}
+          if(cell(gx,gy+1)!==id){ctx.moveTo(x+1,y+2);ctx.lineTo(x+2,y+2)}
+        }
+        ctx.strokeStyle=css(id);
+        ctx.lineWidth=1.2;
+        ctx.lineCap=ctx.lineJoin="round";
+        ctx.stroke();
+        overlays.push({x:tx*tileWorld-U,y:ty*tileWorld-U,buffer});
       }
-    }
-    maskCtx.fill();
-
-    // 3. Применяем маску к скину на общем буфере
-    if (tempBuf.width  < ww) tempBuf.width  = ww;
-    if (tempBuf.height < wh) tempBuf.height = wh;
-    tctx.clearRect(0, 0, tempBuf.width, tempBuf.height);
-    tctx.imageSmoothingEnabled = true;
-    tctx.imageSmoothingQuality = "high";
-
-    // Тайлим скин в МИРОВЫХ px фиксированного размера.
-    // Никакой привязки к bbox-растяжению — размер скина не зависит
-    // от обзора/зума и меняется только если меняется территория.
-    for (let ty = 0; ty < wh; ty += SKIN_TILE) {
-      for (let tx = 0; tx < ww; tx += SKIN_TILE) {
-        const tw = Math.min(SKIN_TILE, ww - tx);
-        const th = Math.min(SKIN_TILE, wh - ty);
-        tctx.drawImage(img, 0, 0, img.width, img.height, tx, ty, tw, th);
-      }
+      skinTiles.set(k,overlays);
     }
 
-    // Применяем маску (оставляем только там, где белый цвет)
-    tctx.globalCompositeOperation = "destination-in";
-    tctx.drawImage(maskBuf, 0, 0, ww, wh, 0, 0, ww, wh);
-    tctx.globalCompositeOperation = "source-over";
-
-    // 4. Выводим результат на основной экран в МИРОВЫХ координатах.
-    // g уже в трансформации мира, поэтому зум применится автоматически,
-    // но размер скина задан в мировых px и не масштабируется вручную.
-    g.save();
-    g.imageSmoothingEnabled = true;
-    g.imageSmoothingQuality = "high";
-    g.drawImage(tempBuf, 0, 0, ww, wh, wx1, wy1, ww, wh);
-    g.restore();
+    const overlays=skinTiles.get(k);
+    if(overlays)for(const overlay of overlays)
+      g.drawImage(overlay.buffer,overlay.x,overlay.y,(T+2)*U,(T+2)*U);
   }
 }
 
@@ -878,7 +827,7 @@ function draw(now){
   g.beginPath();g.rect(viewX-viewW/2,viewY-viewH/2,viewW,viewH);g.clip();
   
   // 1. Рисуем скины территорий (мировые координаты, фикс. размер)
-  drawSkins();
+  drawSkins(cx,cy);
   
   // 2. Рисуем хвосты (плоско)
   drawTails();
