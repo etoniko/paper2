@@ -124,7 +124,7 @@ const field=$("field"),canvas=$("game"),g=canvas.getContext("2d");
 const gl=field.getContext("webgl",{alpha:false,antialias:false,depth:false});
 const U=4,T=32,CH=128,COLS=33,TEX=1056;
 const tiles=new Map(),lines=new Map(),players=new Map(),names=new Map();
-const zone=new Map(), skins=new Map(), skinTiles=new Map();
+const zone=new Map(), skins=new Map(), skinTiles=new Map(), skinOwnerNames=new Map();
 const dirtySkinTiles=new Set(), loadingSkins=new Set();
 const palette=new Uint8Array(256*3),decoder=new TextDecoder();
 const blank=new Uint8Array(T*T);
@@ -529,7 +529,7 @@ function connect(){
       case 3:{
         const k=u16(1),a=new Uint8Array(T*T);let n=0;
         for(let o=3;o<b.length;o+=3){const len=u16(o+1);a.fill(b[o],n,n+len);n+=len}
-        tiles.set(k,a);uploadTile(k,a);dirtySkinTiles.add(k);dirty=true;break;
+        tiles.set(k,a);uploadTile(k,a);invalidateSkinTile(k);dirty=true;break;
       }
       case 4:{
         const k=u16(1),uid=u32(3);
@@ -548,7 +548,7 @@ function connect(){
         $("nick").blur();table();break;
       case 7:{
         const k=u16(1);tiles.delete(k);lines.delete(k);uploadTile(k,blank);
-        dirtySkinTiles.add(k);dirty=true;break;
+        invalidateSkinTile(k);dirty=true;break;
       }
       case 8:lines.get(u16(1))?.delete(u32(3));dirty=true;break;
       case 9:{
@@ -556,8 +556,7 @@ function connect(){
         for(let i=0;i<b[1];i++){
           const id=b[o++];palette.set(b.subarray(o,o+3),id*3);o+=3;
           const n=b[o++];const nick=decoder.decode(b.subarray(o,o+n));
-          names.set(id,nick);o+=n;
-          
+          names.set(id,nick);skinOwnerNames.set(id,nick);o+=n;
           loadSkin(nick);
         }
         invalidateAllSkinTiles();uploadPalette();table();break;
@@ -594,7 +593,7 @@ function connect(){
     }
   };
   ws.onclose=()=>{
-    online=false;reset();names.clear();rank=[];
+    online=false;reset();names.clear();skinOwnerNames.clear();rank=[];
     $("play").disabled=true;$("msg").textContent="Связь потеряна. Переподключение…";
     setTimeout(connect,1500);
   };
@@ -604,6 +603,13 @@ function connect(){
 function invalidateAllSkinTiles(){
   skinTiles.clear();
   for(const k of tiles.keys())dirtySkinTiles.add(k);
+}
+function invalidateSkinTile(k){
+  const x=k%COLS,y=Math.floor(k/COLS);
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    const tx=x+dx,ty=y+dy;
+    if(tx>=0&&tx<COLS&&ty>=0&&ty<COLS)dirtySkinTiles.add(ty*COLS+tx);
+  }
 }
 function loadSkin(nick){
   if(!skinsLoaded||!availableSkins.has(nick)||skins.has(nick)||loadingSkins.has(nick))return;
@@ -719,7 +725,7 @@ function drawMini(){
 
 // Each 32x32 map tile is composited once and redrawn from cache until it changes.
 function drawSkins(cx,cy){
-  const tileWorld=T*U,repeat=32/U;
+  const tileWorld=T*U,repeat=32,padding=U;
   const minX=clamp(Math.floor((cx-w/(2*z))/tileWorld)-1,0,COLS-1);
   const maxX=clamp(Math.floor((cx+w/(2*z))/tileWorld)+1,0,COLS-1);
   const minY=clamp(Math.floor((cy-h/(2*z))/tileWorld)-1,0,COLS-1);
@@ -736,7 +742,7 @@ function drawSkins(cx,cy){
       for(let i=0;i<cells.length;i++){
         const id=cells[i];
         if(!id)continue;
-        const img=skins.get(names.get(id));
+        const img=skins.get(skinOwnerNames.get(id));
         if(!img)continue;
         let indices=owners.get(id);
         if(!indices)owners.set(id,indices=[]);
@@ -745,45 +751,53 @@ function drawSkins(cx,cy){
 
       const overlays=[];
       for(const [id,indices] of owners){
-        const image=skins.get(names.get(id));
+        const image=skins.get(skinOwnerNames.get(id));
         const buffer=document.createElement("canvas");
-        buffer.width=buffer.height=T+2;
+        buffer.width=buffer.height=tileWorld+padding*2;
         const ctx=buffer.getContext("2d");
         ctx.save();
         ctx.beginPath();
         for(const i of indices){
-          const x=i%T,y=Math.floor(i/T);
-          if(typeof ctx.roundRect==="function")ctx.roundRect(x+.9,y+.9,1.2,1.2,.18);
-          else ctx.rect(x+1,y+1,1,1);
+          const x=padding+(i%T)*U,y=padding+Math.floor(i/T)*U;
+          ctx.rect(x-.5,y-.5,U+1,U+1);
         }
         ctx.clip();
         ctx.imageSmoothingEnabled=true;
         // The repeat is anchored to map coordinates, not to an owner's territory bounds.
-        for(let y=1-repeat;y<T+1;y+=repeat)
-          for(let x=1-repeat;x<T+1;x+=repeat)
+        ctx.imageSmoothingQuality="high";
+        for(let y=padding-repeat;y<tileWorld+padding;y+=repeat)
+          for(let x=padding-repeat;x<tileWorld+padding;x+=repeat)
           ctx.drawImage(image,x,y,repeat,repeat);
         ctx.restore();
 
         ctx.beginPath();
         for(const i of indices){
-          const x=i%T,y=Math.floor(i/T),gx=tx*T+x,gy=ty*T+y;
-          if(cell(gx-1,gy)!==id){ctx.moveTo(x+1,y+1);ctx.lineTo(x+1,y+2)}
-          if(cell(gx+1,gy)!==id){ctx.moveTo(x+2,y+1);ctx.lineTo(x+2,y+2)}
-          if(cell(gx,gy-1)!==id){ctx.moveTo(x+1,y+1);ctx.lineTo(x+2,y+1)}
-          if(cell(gx,gy+1)!==id){ctx.moveTo(x+1,y+2);ctx.lineTo(x+2,y+2)}
+          const x=padding+(i%T)*U,y=padding+Math.floor(i/T)*U;
+          const gx=tx*T+i%T,gy=ty*T+Math.floor(i/T);
+          if(cell(gx-1,gy)!==id){ctx.moveTo(x,y);ctx.lineTo(x,y+U)}
+          if(cell(gx+1,gy)!==id){ctx.moveTo(x+U,y);ctx.lineTo(x+U,y+U)}
+          if(cell(gx,gy-1)!==id){ctx.moveTo(x,y);ctx.lineTo(x+U,y)}
+          if(cell(gx,gy+1)!==id){ctx.moveTo(x,y+U);ctx.lineTo(x+U,y+U)}
         }
         ctx.strokeStyle=css(id);
-        ctx.lineWidth=1.2;
+        ctx.lineWidth=2.2;
         ctx.lineCap=ctx.lineJoin="round";
         ctx.stroke();
-        overlays.push({x:tx*tileWorld-U,y:ty*tileWorld-U,buffer});
+        overlays.push({x:tx*tileWorld-padding,y:ty*tileWorld-padding,buffer});
       }
       skinTiles.set(k,overlays);
     }
 
     const overlays=skinTiles.get(k);
     if(overlays)for(const overlay of overlays)
-      g.drawImage(overlay.buffer,overlay.x,overlay.y,(T+2)*U,(T+2)*U);
+      g.drawImage(overlay.buffer,overlay.x,overlay.y,tileWorld+padding*2,tileWorld+padding*2);
+  }
+
+  const visible=new Set();
+  for(let ty=minY;ty<=maxY;ty++)for(let tx=minX;tx<=maxX;tx++)visible.add(ty*COLS+tx);
+  for(const k of skinTiles.keys())if(!visible.has(k)){
+    skinTiles.delete(k);
+    dirtySkinTiles.add(k);
   }
 }
 
