@@ -18,6 +18,14 @@ button{cursor:pointer}
  border-radius:10px;box-shadow:0 3px 0 #172c36}
 #top{position:fixed;right:10px;top:10px;width:177px;padding:8px 10px;
  pointer-events:none}
+#netStats{position:fixed;right:16px;bottom:calc(8px + env(safe-area-inset-bottom,0px));
+ z-index:12;display:flex;gap:8px;align-items:center;color:#aab3b7;
+ font:10px/1.2 system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;
+ pointer-events:none;text-shadow:0 1px 2px #000b}
+#netStats .good{color:#69d391}
+#netStats .warn{color:#f0c75e}
+#netStats .bad{color:#ff7373}
+#netStats .muted{color:#aab3b7}
 #top header{color:#ffdd72;font-size:12px;font-weight:900;margin-bottom:4px}
 .row{display:grid;grid-template-columns:22px 8px minmax(0,1fr) auto;
  gap:4px;align-items:center;font-size:12px;line-height:1.5}
@@ -97,6 +105,10 @@ button:disabled{opacity:.5}
 <body>
 <canvas id="field"></canvas>
 <canvas id="game"></canvas>
+<div id="netStats" hidden aria-label="Сетевая статистика">
+  <span>FPS: <b id="fpsValue" class="muted">--</b></span>
+  <span>PING: <b id="pingValue" class="muted">--</b></span>
+</div>
 <aside id="top" hidden>
   <header>Leaderboard</header>
   <div id="rows"></div>
@@ -136,6 +148,7 @@ let ws,online=false,me=0,cam=null,mouse=null,stick=null;
 let viewW=400,viewH=200,viewX=2100,viewY=2100;
 let w=1,h=1,dpr=1,z=1,factor=1,target=1.5;
 let lastFrame=performance.now(),lastAim=null,lastInput=0;
+let fpsFrames=0,fpsMark=lastFrame,nextPing=0,lastPingStamp=0,lastPingAt=0;
 let rank=[],landTex,colorTex,uniforms;
 let dirty=true,geometry=new Map();
 let miniDirty=true;
@@ -455,6 +468,7 @@ function reset(){
   tiles.clear();lines.clear();geometry.clear();players.clear();zone.clear();
   skinTiles.clear();dirtySkinTiles.clear();dirty=true;
   me=0;cam=mouse=stick=null;lastAim=null;miniDirty=true;
+  $("netStats").hidden=true;
   $("overlay").hidden=false;$("top").hidden=true;$("back").hidden=true;
   $("chat").hidden=true;$("chatInput").hidden=true;$("chatBtn").hidden=true;
   $("chatLog").replaceChildren();
@@ -544,6 +558,7 @@ function connect(){
       case 5:reset();$("msg").textContent="Контур потерян. Нажми «Играть» для респавна.";break;
       case 6:
         reset();me=b[1];$("overlay").hidden=true;$("top").hidden=false;
+        $("netStats").hidden=false;
         $("chat").hidden=false;$("chatBtn").hidden=false;
         $("nick").blur();table();break;
       case 7:{
@@ -588,6 +603,16 @@ function connect(){
         const text=decoder.decode(b.subarray(2,2+len));
         chatLine(text,null);
         console.log("%c"+text,"color:#ff4444;font-weight:bold");
+        break;
+      }
+      case 23:{
+        const stamp=v.getUint32(1,true);
+        if(stamp!==lastPingStamp)break;
+        const ping=((performance.now()>>>0)-stamp)>>>0;
+        const value=$("pingValue");
+        value.textContent=ping+" ms";
+        value.className=ping<=80?"good":ping<=160?"warn":"bad";
+        lastPingAt=performance.now();
         break;
       }
     }
@@ -745,6 +770,31 @@ function drawMini(){
   mctx.restore();
 }
 
+function updateStats(now){
+  fpsFrames++;
+  const elapsed=now-fpsMark;
+  if(elapsed>=1000){
+    const fps=Math.round(fpsFrames*1000/elapsed);
+    fpsFrames=0;fpsMark=now;
+    const value=$("fpsValue");
+    value.textContent=String(fps);
+    value.className=fps<25?"bad":fps<50?"warn":"good";
+  }
+
+  if(me&&ws?.readyState===1&&now>=nextPing){
+    lastPingStamp=now>>>0;nextPing=now+1000;
+    const packet=new Uint8Array(5);
+    packet[0]=23;
+    new DataView(packet.buffer).setUint32(1,lastPingStamp,true);
+    send(packet);
+  }
+  if(lastPingAt&&now-lastPingAt>3000){
+    const value=$("pingValue");
+    value.textContent="--";value.className="muted";
+    lastPingAt=0;
+  }
+}
+
 // Each 32x32 map tile is composited once and redrawn from cache until it changes.
 function drawSkins(cx,cy){
   const tileWorld=T*U,repeat=48,padding=U;
@@ -828,6 +878,7 @@ function drawSkins(cx,cy){
 
 function draw(now){
   requestAnimationFrame(draw);
+  updateStats(now);
   const dt=Math.min(.08,(now-lastFrame)/1000);lastFrame=now;
   factor+=(target-factor)*(1-Math.exp(-dt*13));
   z=clamp(Math.min(w,h)/720,.83,1.2)*factor;
@@ -913,7 +964,7 @@ function draw(now){
     const miniSize = Math.min(w, h) * 0.15; 
     const margin = 16;
     const mx = w - miniSize - margin;
-    const my = h - miniSize - margin;
+    const my = h - miniSize - margin - 12;
 
     g.save();
     g.beginPath();
