@@ -606,10 +606,11 @@ function invalidateAllSkinTiles(){
 }
 function invalidateSkinTile(k){
   const x=k%COLS,y=Math.floor(k/COLS);
-  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
-    const tx=x+dx,ty=y+dy;
-    if(tx>=0&&tx<COLS&&ty>=0&&ty<COLS)dirtySkinTiles.add(ty*COLS+tx);
-  }
+  dirtySkinTiles.add(k);
+  if(x>0)dirtySkinTiles.add(k-1);
+  if(x+1<COLS)dirtySkinTiles.add(k+1);
+  if(y>0)dirtySkinTiles.add(k-COLS);
+  if(y+1<COLS)dirtySkinTiles.add(k+COLS);
 }
 function loadSkin(nick){
   if(!skinsLoaded||!availableSkins.has(nick)||skins.has(nick)||loadingSkins.has(nick))return;
@@ -746,7 +747,7 @@ function drawMini(){
 
 // Each 32x32 map tile is composited once and redrawn from cache until it changes.
 function drawSkins(cx,cy){
-  const tileWorld=T*U,repeat=32,padding=U;
+  const tileWorld=T*U,repeat=48,padding=U;
   const minX=clamp(Math.floor((cx-w/(2*z))/tileWorld)-1,0,COLS-1);
   const maxX=clamp(Math.floor((cx+w/(2*z))/tileWorld)+1,0,COLS-1);
   const minY=clamp(Math.floor((cy-h/(2*z))/tileWorld)-1,0,COLS-1);
@@ -785,10 +786,12 @@ function drawSkins(cx,cy){
         ctx.clip();
         ctx.imageSmoothingEnabled=true;
         // The repeat is anchored to map coordinates, not to an owner's territory bounds.
-        ctx.imageSmoothingQuality="high";
-        for(let y=padding-repeat;y<tileWorld+padding;y+=repeat)
-          for(let x=padding-repeat;x<tileWorld+padding;x+=repeat)
-          ctx.drawImage(image,x,y,repeat,repeat);
+        ctx.imageSmoothingQuality="medium";
+        const startX=padding-(tx*tileWorld%repeat)-repeat;
+        const startY=padding-(ty*tileWorld%repeat)-repeat;
+        for(let y=startY;y<tileWorld+padding;y+=repeat)
+          for(let x=startX;x<tileWorld+padding;x+=repeat)
+            ctx.drawImage(image,x,y,repeat,repeat);
         ctx.restore();
 
         ctx.beginPath();
@@ -814,11 +817,12 @@ function drawSkins(cx,cy){
       g.drawImage(overlay.buffer,overlay.x,overlay.y,tileWorld+padding*2,tileWorld+padding*2);
   }
 
-  const visible=new Set();
-  for(let ty=minY;ty<=maxY;ty++)for(let tx=minX;tx<=maxX;tx++)visible.add(ty*COLS+tx);
-  for(const k of skinTiles.keys())if(!visible.has(k)){
-    skinTiles.delete(k);
-    dirtySkinTiles.add(k);
+  for(const k of skinTiles.keys()){
+    const tx=k%COLS,ty=Math.floor(k/COLS);
+    if(tx<minX||tx>maxX||ty<minY||ty>maxY){
+      skinTiles.delete(k);
+      dirtySkinTiles.add(k);
+    }
   }
 }
 
