@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link rel="icon" href="/favicon.ico" type="image/x-icon">
 <title>Paperio 2</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=PT+Sans+Caption:700&amp;subset=cyrillic">
  <!-- Yandex.Metrika counter -->
 <script type="text/javascript">
     (function(m,e,t,r,i,k,a){
@@ -19,100 +20,214 @@
 <noscript><div><img src="https://mc.yandex.ru/watch/114836600" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
 <!-- /Yandex.Metrika counter -->
 <style>
+:root{
+ --ink:#285345;
+ --ink-soft:#527568;
+ --paper:#fffef5;
+ --mint:#e7fff4;
+ --line:#b7d9c7;
+ --green:#7fed4c;
+ --green-shadow:#56a130;
+ --yellow:#eaec4b;
+}
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#20333e;
- color:#f6faef;font:15px "Trebuchet MS",system-ui,sans-serif}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--mint);
+ color:var(--ink);font:15px "Trebuchet MS","PT Sans Caption",system-ui,sans-serif}
 [hidden]{display:none!important}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #game{touch-action:none}
 button,input{font:inherit}
 button{cursor:pointer}
-.badge,#top,#card{background:#294451;border:2px solid #172c36;
- border-radius:10px;box-shadow:0 3px 0 #172c36}
-#top{position:fixed;right:10px;top:10px;width:177px;padding:8px 10px;
- pointer-events:none}
-#netStats{position:fixed;right:16px;bottom:calc(8px + env(safe-area-inset-bottom,0px));
- z-index:12;display:flex;gap:8px;align-items:center;color:#aab3b7;
- font:10px/1.2 system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;
- pointer-events:none;text-shadow:0 1px 2px #000b}
-#netStats .good{color:#69d391}
-#netStats .warn{color:#f0c75e}
-#netStats .bad{color:#ff7373}
-#netStats .muted{color:#aab3b7}
-#top header{color:#ffdd72;font-size:12px;font-weight:900;margin-bottom:4px}
-.row{display:grid;grid-template-columns:22px 8px minmax(0,1fr) auto;
- gap:4px;align-items:center;font-size:12px;line-height:1.5}
-.row i{width:7px;height:7px;border-radius:2px}
-.row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mine{color:#ffe486}
-.extra{border-top:1px solid #819597;margin-top:4px;padding-top:4px}
-
+#card{
+ background:var(--paper);border:2px solid var(--line);border-radius:12px;
+ box-shadow:0 5px 0 #a9cdb8,0 12px 28px #28534520
+}
+#top{
+ position:fixed;right:0;top:8px;width:min(360px,100vw);
+ pointer-events:none;color:#342b25;
+ font-family:"PT Sans Caption","Trebuchet MS",system-ui,sans-serif;font-weight:700
+}
+#rows{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+#top header{display:none}
+#top .row{
+ position:relative;display:block;height:34px;min-width:0;overflow:visible;
+ border:0;border-radius:17px 0 0 17px;color:#302720;
+ font-size:clamp(14px,1.45vw,20px);font-weight:800;line-height:1
+}
+#top .row .bar{
+ position:absolute;inset:0;width:100%;height:100%;border-radius:17px 0 0 17px;
+ border-bottom:4px solid #263e322e;background-color:#8acb3f;
+ background-size:cover;background-position:center;background-repeat:no-repeat;
+ box-shadow:0 4px 0 #28463820
+}
+#top .row .bar.has-skin{filter:brightness(.72)}
+#top .row .label{
+ position:absolute;top:0;left:0;display:flex;align-items:center;gap:6px;
+ width:max-content;max-width:100%;height:100%;padding:0 10px;
+ white-space:nowrap
+}
+#top .row .label b{flex:none;font-weight:800}
+#top .row .label .name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#top .row.extra{margin-top:40px}
+#top .row.extra .label{left:auto;right:0;max-width:min(360px,100vw)}
+#netStats{
+ position:fixed;right:16px;bottom:calc(10px + env(safe-area-inset-bottom,0px));
+ z-index:12;display:flex;gap:10px;align-items:center;color:#888;
+ font:10px/1.2 system-ui,sans-serif;letter-spacing:.04em;white-space:nowrap;
+ pointer-events:none
+}
+#netStats .good{color:#258a4c}
+#netStats .warn{color:#a66a00}
+#netStats .bad{color:#c63737}
+#netStats .muted{color:#888}
 #chat{
-  position:fixed;left:12px;top:12px;
-  width:min(340px,calc(100vw - 280px));
-  max-height:min(230px,30vh);
-  display:flex;flex-direction:column;
-  pointer-events:none;user-select:none;-webkit-user-select:none;
-  z-index:10;
+  position:fixed;left:calc(16px + env(safe-area-inset-left,0px));
+  top:calc(16px + env(safe-area-inset-top,0px));
+  width:min(340px,calc(100vw - 32px));
+  max-height:min(230px,30vh);display:flex;flex-direction:column;
+  pointer-events:none;user-select:none;-webkit-user-select:none;z-index:10;
 }
 #chat[hidden]{display:none!important}
 #chatLog{
-  flex:1 1 auto;min-height:0;
-  max-height:min(230px,30vh);
+  flex:1 1 auto;min-height:0;max-height:min(230px,30vh);
   overflow-y:auto;overflow-x:hidden;
-  font-size:14px;line-height:1.4;color:#fff;
-  pointer-events:auto;scrollbar-width:none;
-  text-shadow:0 1px 2px #000a,0 0 3px #0008;
+  font:700 clamp(14px,1.45vw,20px)/1.3 "PT Sans Caption","Trebuchet MS",system-ui,sans-serif;
+  color:#888;pointer-events:auto;scrollbar-width:none;
 }
 #chatLog::-webkit-scrollbar{width:0;height:0;display:none}
-#chatLog div{margin-bottom:3px;font-weight:800;word-break:break-word;color:#fff}
-#chatLog .sys{color:#ff6b6b;font-weight:700}
+#chatLog div{
+  width:fit-content;max-width:100%;margin-bottom:4px;padding:0;
+  border:0;border-radius:0;background:transparent;
+  font-weight:700;word-break:break-word;color:#888;box-shadow:none;
+}
+#chatLog .sys{color:#888}
 
 #chatInput{
-  position:fixed;left:50%;bottom:max(72px,12vh);
-  transform:translateX(-50%);
-  width:min(420px,calc(100vw - 32px));
-  z-index:60;padding:14px 18px;
-  border:0;border-radius:16px;
-  background:rgb(255 255 255 / 3%);
-  color:#fff;font:inherit;font-size:16px;font-weight:700;
-  outline:none;
+  position:fixed;left:50%;bottom:max(72px,12vh);transform:translateX(-50%);
+  width:min(420px,calc(100vw - 32px));z-index:60;padding:13px 17px;
+  border:2px solid var(--line);border-bottom-width:5px;border-radius:10px;
+  background:var(--paper);color:#888;font:inherit;font-size:16px;
+  font-weight:700;outline:none;box-shadow:0 5px 18px #28534520;
 }
+#chatInput:focus{border-color:#86c98a}
 #chatInput[hidden]{display:none!important}
-#chatInput::placeholder{color:#8fa6a8;font-weight:600}
+#chatInput::placeholder{color:#888;font-weight:600}
 
 #chatBtn{
-  display:none;position:fixed;right:88px;
-  bottom:calc(14px + env(safe-area-inset-bottom,0px));
-  z-index:90;padding:6px 10px;border:0;background:none;
-  color:rgba(255,255,255,.72);font:inherit;font-size:12px;
-  font-weight:500;letter-spacing:.16em;text-transform:uppercase;
-  cursor:pointer;
+  display:none;position:fixed;right:calc(min(15vw,15vh) + 24px);
+  bottom:calc(min(7.5vw,7.5vh) + 20px + env(safe-area-inset-bottom,0px));z-index:90;
+  padding:0;border:0;border-radius:0;background:transparent;
+  color:#888;font:700 clamp(14px,1.45vw,20px)/1.2 "PT Sans Caption","Trebuchet MS",system-ui,sans-serif;
+  letter-spacing:0;text-transform:none;box-shadow:none;text-shadow:none;
 }
 @media(max-width:900px){#chatBtn{display:block}}
 
-#overlay{position:fixed;inset:0;display:grid;place-items:center;
- background:#1426306b;padding:15px;overflow:auto}
-#card{padding:23px;width:min(350px,100%);border-width:3px}
-h1{margin:0;color:#ffda67;font:bold italic 46px/1.1 "Trebuchet MS",sans-serif;
- letter-spacing:-3px;text-shadow:0 3px #885e39,0 5px #172e37}
-h1 small{color:#eff5df}
-p{line-height:1.45;color:#dfebea}
-input,#card button{width:100%;border:2px solid #19313a;border-radius:9px;padding:11px}
-input{color:#21373d;background:#f1f5ec;font-weight:800}
-#card button{margin-top:10px;font-weight:900}
-#play{background:#a7e777;color:#243922;box-shadow:0 3px #5a8748}
-#back{background:#476676;color:white}
-button:disabled{opacity:.5}
-.help{font-size:12px;color:#bad1d0;margin-bottom:0}
-@media(max-width:600px){#top{width:128px;padding:5px;right:5px;top:5px}
-.row{font-size:10px;grid-template-columns:15px 6px minmax(0,1fr) auto;gap:3px}
-#chat{left:calc(8px + env(safe-area-inset-left,0px));
- top:calc(8px + env(safe-area-inset-top,0px));
- width:min(210px,54vw);max-height:min(170px,26vh);z-index:40}
-#chatLog{max-height:min(170px,26vh);font-size:12px;line-height:1.35}
-#chatInput{bottom:max(96px,14vh);width:min(340px,calc(100vw - 24px));
- padding:12px 14px;font-size:15px}}
+#overlay{position:fixed;inset:0;display:grid;place-items:start center;
+ background:#0006;padding:20px 16px;overflow:auto}
+#card{
+ width:min(580px,100%);margin-top:0;padding:0;border:0;border-radius:0;
+ background:transparent;box-shadow:none;text-align:center;
+ animation:card-in .28s ease-out both;
+}
+@keyframes card-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+#logo{display:block;width:min(430px,82vw);height:auto;margin:0 auto 13px}
+#controls{display:flex;align-items:stretch;justify-content:center;gap:8px;
+ max-width:500px;margin:0 auto}
+#skinChooser{position:relative;flex:0 0 54px}
+#skinPreview{position:relative!important;display:grid;place-items:center;
+ width:54px!important;min-width:54px!important;height:100%;padding:3px!important;
+ overflow:hidden;border:0!important;border-bottom:5px solid #a1a18d!important;
+ background:#ededd1!important;color:#666!important;font-size:12px!important;
+ box-shadow:none!important}
+#skinPreview img{width:100%;height:100%;object-fit:cover}
+#skinPreview .skin-fallback{position:absolute;inset:0;display:grid;place-items:center}
+#skinPicker{position:absolute;z-index:100;left:0;top:calc(100% + 8px);
+ width:min(330px,calc(100vw - 32px));padding:10px;
+ border:1px solid #b7d9c7;background:#fffef5;box-shadow:0 6px 20px #0003}
+#skinPicker[hidden]{display:none!important}
+#skinPickerHeader,#skinPickerFooter{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#skinPickerHeader{margin-bottom:8px}
+#skinPickerFooter{margin-top:8px}
+#skinGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#skinGrid button{position:relative;display:grid;place-items:center;
+ width:100%;min-width:0;height:auto;aspect-ratio:1;padding:2px!important;overflow:hidden;
+ border:1px solid #b7d9c7!important;background:#ededd1!important;
+ color:#666!important;font-size:11px!important;box-shadow:none!important}
+#skinGrid button.selected{outline:2px solid #5b9e55;outline-offset:-2px}
+#skinGrid img{display:block;width:100%;height:100%;object-fit:cover}
+#skinPickerHeader button,#skinPickerFooter button{
+ min-width:34px!important;padding:3px 8px!important;border:1px solid #b7d9c7!important;
+ background:#ededd1!important;color:#555!important;font-size:13px!important;
+ box-shadow:none!important}
+#skinNone{font-size:12px!important}
+#nick,#card button{border-radius:0;padding:8px 14px}
+#nick{min-width:0;width:auto;flex:1 1 240px;max-width:310px;
+ border:0;border-bottom:5px solid #a1a18d;background:#ededd1;
+ color:#555;font-size:22px;font-weight:800;outline:none}
+#nick:focus{border-bottom-color:#7c9f66}
+#nick::placeholder{color:#858572;font-weight:600}
+#card button{
+ width:auto;min-width:150px;margin:0;border:0;border-bottom:5px solid #a1a130;
+ background:var(--yellow);color:#888a34;font-weight:900;font-size:32px;
+ letter-spacing:0;transition:filter .15s,transform .15s,border-width .15s;
+}
+#card button:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px)}
+#card button:active:not(:disabled){transform:translateY(3px);border-bottom-width:2px}
+#card button:focus-visible,#chatBtn:focus-visible{outline:3px solid #568cdb;outline-offset:3px}
+#card #skinPreview:hover,#card #skinGrid button:hover,
+#card #skinPickerHeader button:hover,#card #skinPickerFooter button:hover{
+ filter:none;transform:none;border-bottom-width:5px
+}
+#card #skinPreview:active,#card #skinGrid button:active,
+#card #skinPickerHeader button:active,#card #skinPickerFooter button:active{
+ transform:none;border-bottom-width:5px
+}
+#card #skinGrid>button{
+ width:100%;min-width:0;max-width:100%;height:auto;aspect-ratio:1;
+ margin:0;padding:0!important;box-sizing:border-box
+}
+#back{background:#ff972f!important;border-bottom-color:#ae4e0d!important;color:#422100!important}
+button:disabled{opacity:.58;cursor:wait}
+.help{min-height:20px;margin:12px 0;padding:0;border:0;color:#fff;font-size:16px;
+ font-weight:800;text-shadow:0 1px 3px #000;transition:opacity .2s ease}
+.help.is-changing{opacity:0}
+@media(max-width:600px){
+ #overlay{padding-top:18px}
+ #card{width:100%}
+ #logo{width:min(305px,85vw);margin-bottom:8px}
+ #controls{max-width:320px;gap:6px}
+ #skinChooser{flex-basis:42px}
+ #skinPreview{width:42px!important;min-width:42px!important;padding:2px!important}
+ #nick{flex-basis:100px;padding:7px 9px;font-size:15px}
+ #card button{min-width:88px;padding:7px 9px;font-size:19px}
+ .help{min-height:18px;margin:9px 0;font-size:12px}
+ #top{width:min(250px,100vw);top:4px}
+ #rows{gap:4px}
+ #top .row{height:28px;border-radius:14px 0 0 14px;font-size:13px}
+ #top .row .bar{border-radius:14px 0 0 14px}
+ #top .row .label{gap:5px;padding:0 8px}
+ #top .row.extra{margin-top:28px}
+ #chat{left:calc(8px + env(safe-area-inset-left,0px));
+  top:calc(8px + env(safe-area-inset-top,0px));
+  width:min(210px,54vw);max-height:min(170px,26vh);z-index:40}
+ #chatLog{max-height:min(170px,26vh);font-size:13px;line-height:1.3}
+ #chatBtn{font-size:13px}
+ #chatInput{bottom:max(96px,14vh);width:min(340px,calc(100vw - 24px));
+  padding:12px 14px;font-size:15px}
+}
+@media(max-height:520px){
+ #overlay{padding-top:10px}
+ #logo{width:min(320px,60vw);margin-bottom:6px}
+ .help{margin:7px 0}
+}
+@media(max-width:600px) and (max-height:520px){
+ #logo{width:min(160px,54vw)}
+}
+@media(prefers-reduced-motion:reduce){
+ #card{animation:none}
+ #card button{transition:none}
+ .help{transition:none}
+}
 </style>
 </head>
 <body>
@@ -123,7 +238,6 @@ button:disabled{opacity:.5}
   <span>PING: <b id="pingValue" class="muted">--</b></span>
 </div>
 <aside id="top" hidden>
-  <header>Leaderboard</header>
   <div id="rows"></div>
 </aside>
 <div id="chat" hidden>
@@ -132,43 +246,92 @@ button:disabled{opacity:.5}
 <input id="chatInput" type="text" maxlength="80" placeholder="Сообщение…" autocomplete="off" hidden>
 <button id="chatBtn" type="button" hidden>Чат</button>
 <div id="overlay"><form id="card">
-<h1>Paper.io<small> 2</small></h1>
-<p id="msg">Подключение…</p>
+<img id="logo" src="logo.png" alt="Paper.io 2">
+<p id="help" class="help">Подключение…</p>
+<div id="controls">
+<div id="skinChooser">
+<button id="skinPreview" type="button" aria-label="Выбрать скин">
+<img id="skinPreviewImage" alt=""><span id="skinPreviewFallback" class="skin-fallback">1</span>
+</button>
+<div id="skinPicker" hidden>
+<div id="skinPickerHeader"><strong>Скины</strong><button id="skinNone" type="button">Без скина</button></div>
+<div id="skinGrid" aria-label="Скины"></div>
+<div id="skinPickerFooter"><button id="skinPrev" type="button" aria-label="Предыдущая страница">‹</button>
+<span id="skinPage">1 / 3</span><button id="skinNext" type="button" aria-label="Следующая страница">›</button></div>
+</div>
+</div>
 <input id="nick" maxlength="18" placeholder="Твой ник" autocomplete="nickname">
 <button id="play" disabled>Играть</button>
 <button type="button" id="back" hidden>Вернуться</button>
-<p class="help">Мышь — направление · Колесо — масштаб · Enter — чат<br>
-На телефоне тяни стик. Вернись на свою землю, чтобы замкнуть хвост.</p>
+</div>
 </form></div>
 
+<script src="skin-countries.js"></script>
 <script>
 "use strict";
 
 const $=id=>document.getElementById(id);
+const hints=[
+  "Не знаете, как играть?",
+  "Захватывайте территорию, возвращаясь на свою землю.",
+  "Вернитесь на свою землю, пока хвост открыт.",
+  "Мышь задаёт направление, колесо меняет масштаб.",
+  "Нажмите Enter, чтобы открыть чат.",
+  "На телефоне ведите пальцем по экрану."
+];
+let hintIndex=0;
+let helpMessage="Подключение…",hintTimer=null;
+function setHelpMessage(text){
+  helpMessage=text;
+  if(hintTimer!==null){clearTimeout(hintTimer);hintTimer=null}
+  const help=$("help");
+  help.classList.remove("is-changing");
+  help.textContent=text||hints[hintIndex];
+}
+setInterval(()=>{
+  const help=$("help");
+  if($("overlay").hidden||helpMessage)return;
+  help.classList.add("is-changing");
+  hintTimer=setTimeout(()=>{
+    hintTimer=null;
+    if(helpMessage){help.classList.remove("is-changing");return}
+    hintIndex=(hintIndex+1)%hints.length;
+    help.textContent=hints[hintIndex];
+    help.classList.remove("is-changing");
+  },200);
+},3800);
 const field=$("field"),canvas=$("game"),g=canvas.getContext("2d");
 const gl=field.getContext("webgl",{alpha:false,antialias:false,depth:false});
-const U=4,T=32,CH=128,COLS=33,TEX=1056;
+const U=4,T=32,CH=128,COLS=33,TEX=1056,PLAYER_SIZE=16,TAIL_WIDTH=16,PLAYER_SPEED=114;
+const SKIN_META=0x53;
+const COUNTRY_SKINS=PaperCountrySkins.countries;
 const tiles=new Map(),lines=new Map(),players=new Map(),names=new Map();
-const zone=new Map(), skins=new Map(), skinTiles=new Map(), skinOwnerNames=new Map();
+const zone=new Map(), skins=new Map(), skinTiles=new Map(), skinIds=new Map();
+const skinBoundsTarget=new Map(),skinBoundsCurrent=new Map();
+const activeSkinIds=new Set(),skinBoundsVisible=new Set();
 const dirtySkinTiles=new Set(), loadingSkins=new Set();
 const palette=new Uint8Array(256*3),decoder=new TextDecoder();
 const blank=new Uint8Array(T*T);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const diff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 const css=id=>`rgb(${palette[id*3]},${palette[id*3+1]},${palette[id*3+2]})`;
+const darkCss=id=>`rgb(${Math.round(palette[id*3]*.55)},${Math.round(palette[id*3+1]*.55)},${Math.round(palette[id*3+2]*.55)})`;
+function playerTextColor(id){
+  const i=id*3,r=palette[i],g=palette[i+1],b=palette[i+2];
+  const light=(.2126*r+.7152*g+.0722*b)/255;
+  const mix=light>.52?0.42:0.55;
+  const channel=v=>Math.round(light>.52?v*mix:v+(255-v)*mix);
+  return `rgb(${channel(r)},${channel(g)},${channel(b)})`;
+}
 
 let ws,online=false,me=0,cam=null,mouse=null,stick=null;
 let viewW=400,viewH=200,viewX=2100,viewY=2100;
 let w=1,h=1,dpr=1,z=1,factor=1,target=1.5;
 let lastFrame=performance.now(),lastAim=null,lastInput=0;
-let fpsFrames=0,fpsMark=lastFrame,nextPing=0,lastPingStamp=0,lastPingAt=0;
+let fpsFrames=0,fpsMark=lastFrame,nextPing=0,lastPingStamp=0,lastPingAt=0,predictionPingMs=0;
 let rank=[],landTex,colorTex,uniforms;
 let dirty=true,geometry=new Map();
 let miniDirty=true;
-
-// Список доступных скинов (ник -> имя файла)
-let availableSkins = new Map();
-let skinsLoaded = false;
 
 // Буфер мини-карты
 const miniBuf = document.createElement("canvas");
@@ -206,43 +369,22 @@ function initGL(){
     uniform vec2 screen,center;
     uniform float scale;
     float idAt(vec2 q){return texture2D(land,(q+.5)/1056.).r;}
-    vec3 tint(float id){
-      vec3 floorC=vec3(.207,.285,.315);
+    vec3 tint(float id,vec3 floorC){
       if(id<.001)return floorC;
       return mix(floorC,texture2D(colors,vec2((id*255.+.5)/256.,.5)).rgb,.75);
-    }
-    float score(float id,vec4 ids,vec4 ww){
-      return dot(vec4(1.)-step(vec4(.001),abs(ids-vec4(id))),ww);
-    }
-    void candidate(float v,vec4 ids,vec4 ww,inout float a,inout float b,
-                   inout float wa,inout float wb){
-      if(abs(v-a)<.001||abs(v-b)<.001)return;
-      float s=score(v,ids,ww);
-      if(s>wa){b=a;wb=wa;a=v;wa=s;}
-      else if(s>wb){b=v;wb=s;}
     }
     void main(){
       vec2 p=center+vec2(gl_FragCoord.x-screen.x*.5,
                          screen.y*.5-gl_FragCoord.y)/scale;
       float radius=length(p-vec2(2100.));
       if(radius>2092.){
-        float edge=smoothstep(2088.,2096.,radius);
-        gl_FragColor=vec4(mix(vec3(.207,.285,.315),vec3(.10,.15,.18),edge),1.);
+        gl_FragColor=vec4(vec3(.17647,.41176,.59608),1.);
         return;
       }
-      vec2 u=p/4.-.5,c=floor(u),f=fract(u);
-      vec4 ids=vec4(idAt(c),idAt(c+vec2(1.,0.)),
-                    idAt(c+vec2(0.,1.)),idAt(c+vec2(1.)));
-      vec4 ww=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y);
-      float a=ids.x,b=a,wa=score(a,ids,ww),wb=-1.;
-      candidate(ids.y,ids,ww,a,b,wa,wb);
-      candidate(ids.z,ids,ww,a,b,wa,wb);
-      candidate(ids.w,ids,ww,a,b,wa,wb);
-      float aa=clamp(.22/scale,.025,.34);
-      vec3 col=mix(tint(b),tint(a),smoothstep(-aa,aa,wa-wb));
-      vec2 d=mod(p+vec2(9.,17.),32.)-16.;
-      col+=vec3(.04)*(1.-smoothstep(.45,1.5,length(d)));
-      col=mix(col,vec3(.72,.79,.74),smoothstep(2088.,2091.,radius));
+      float id=idAt(floor(p/4.));
+      vec3 floorC=vec3(.906,1.,.957);
+      vec3 col=tint(id,floorC);
+      col=mix(col,vec3(.17647,.41176,.59608),step(2088.,radius));
       gl_FragColor=vec4(col,1.);
     }
   `));
@@ -345,28 +487,7 @@ function buildRibbonBase(pts,first,id){
   let points=pts;
   if(first){
     const start=shore(pts[0],pts[1],id);
-    const dx=pts[1].x-pts[0].x, dy=pts[1].y-pts[0].y;
-    const len=Math.hypot(dx,dy)||1;
-    const inset=5;
-    let a={x:start.x-dx/len*inset, y:start.y-dy/len*inset};
-    let travel=0;points=[];
-    for(let i=1;i<pts.length;i++){
-      const b=pts[i],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
-      if(len<.001)continue;
-      const take=Math.min(len,7-travel),n=Math.max(1,Math.ceil(take/.6));
-      for(let j=1;j<=n;j++){
-        const d=take*j/n,t=(travel+d)/7,r=3.5*t*(2-t);
-        const x=a.x+dx*d/len,y=a.y+dy*d/len;
-        root.moveTo(x+r,y);root.arc(x,y,r,0,Math.PI*2);
-      }
-      travel+=take;
-      if(travel>=6.999){
-        points=[{x:a.x+dx*take/len,y:a.y+dy*take/len}];
-        if(take<len-.001)points.push(b);
-        points.push(...pts.slice(i+1));break;
-      }
-      a=b;
-    }
+    points=[start,...pts.slice(1)];
   }
   if(points.length>=2){
     body.moveTo(points[0].x,points[0].y);
@@ -410,6 +531,21 @@ function paintRibbon(r,id){
   g.restore();
 }
 
+function clipHeadFront(p){
+  const clip=new Path2D();
+  clip.rect(-50000,-50000,100000,100000);
+  const c=Math.cos(p.a),s=Math.sin(p.a);
+  const near=PLAYER_SIZE/2-1,far=PLAYER_SIZE*2,half=PLAYER_SIZE/2;
+  const points=[[near,-half],[far,-half],[far,half],[near,half]];
+  for(let i=0;i<points.length;i++){
+    const [x,y]=points[i];
+    const px=p.x+x*c-y*s,py=p.y+x*s+y*c;
+    if(i===0)clip.moveTo(px,py);else clip.lineTo(px,py);
+  }
+  clip.closePath();
+  g.clip(clip,"evenodd");
+}
+
 const exitMasks=new WeakMap();
 const makeRibbon=function(pts,first,id){
   const r=buildRibbonBase(pts,first,id);
@@ -427,11 +563,14 @@ const makeRibbon=function(pts,first,id){
 
 function drawTails(){
   if(dirty)rebuild();
-  g.lineWidth=7;g.lineCap=g.lineJoin="round";
+  g.save();
+  g.globalAlpha=.6;
+  g.lineWidth=TAIL_WIDTH;g.lineCap=g.lineJoin="round";
   const heads=new Map(),joined=new Set();
   for(const p of players.values())if(p.uid)heads.set(p.uid,p);
   for(const [uid,q] of geometry){
     const p=heads.get(uid);
+    if(p){g.save();clipHeadFront(p);}
     for(const c of q.chains){
       if(p&&c.end===pk(p.anchor)){
         paintRibbon(makeRibbon(fitted(c.pts,p),c.first,q.id),q.id);joined.add(uid);
@@ -439,28 +578,19 @@ function drawTails(){
         c.cached??=makeRibbon(c.pts,c.first,q.id);paintRibbon(c.cached,q.id);
       }
     }
+    if(p)g.restore();
   }
   for(const p of heads.values())if(!joined.has(p.uid)){
+    g.save();clipHeadFront(p);
     if(p.first){
       const s=shore(p.anchor,{x:p.anchor.x+p.dx,y:p.anchor.y+p.dy},p.id);
-      if((p.x-s.x)*p.dx+(p.y-s.y)*p.dy<=0)continue;
+      if((p.x-s.x)*p.dx+(p.y-s.y)*p.dy<=0){g.restore();continue}
     }
     paintRibbon(makeRibbon([p.anchor,p],p.first,p.id),p.id);
-  }
-
-  g.save();
-  g.globalCompositeOperation="destination-out";
-  for(const p of heads.values()){
-    const fade=g.createRadialGradient(p.x,p.y,12,p.x,p.y,24);
-    fade.addColorStop(0,"rgba(0,0,0,1)");
-    fade.addColorStop(.55,"rgba(0,0,0,.85)");
-    fade.addColorStop(1,"rgba(0,0,0,0)");
-    g.fillStyle=fade;
-    g.beginPath();
-    g.arc(p.x,p.y,20,0,Math.PI*2);
-    g.fill();
+    g.restore();
   }
   g.restore();
+
 }
 
 function resize(){
@@ -493,6 +623,8 @@ addEventListener("blur",()=>{mouse=stick=null});
 function reset(){
   for(const k of tiles.keys())uploadTile(k,blank);
   tiles.clear();lines.clear();geometry.clear();players.clear();zone.clear();
+  skinBoundsTarget.clear();skinBoundsCurrent.clear();
+  activeSkinIds.clear();skinBoundsVisible.clear();
   skinTiles.clear();dirtySkinTiles.clear();dirty=true;
   me=0;cam=mouse=stick=null;lastAim=null;miniDirty=true;
   $("netStats").hidden=true;
@@ -500,19 +632,41 @@ function reset(){
   $("chat").hidden=true;$("chatInput").hidden=true;$("chatBtn").hidden=true;
   $("chatLog").replaceChildren();
 }
+function showDeath(){
+  if(me)players.delete(me);
+  me=0;mouse=stick=null;lastAim=null;miniDirty=true;
+  $("overlay").hidden=false;$("back").hidden=true;
+  $("netStats").hidden=true;$("chatInput").hidden=true;$("chatBtn").hidden=true;
+  $("chatInput").value="";
+  $("chatInput").blur();
+  setHelpMessage("Территория потеряна. Нажми «Играть», чтобы вернуться.");
+}
 function table(){
   const dest=$("rows");dest.replaceChildren();
-  const mine=rank.findIndex(r=>r.id===me),list=rank.slice(0,10);
-  if(mine>=10)list.push(rank[mine]);
-  list.forEach((r,i)=>{
+  const mine=rank.findIndex(r=>r.id===me);
+  const maxPct=rank[0]?.pct||1;
+  const list=rank.slice(0,5).map((r,i)=>({...r,place:i+1}));
+  if(mine>=5)list.push({...rank[mine],place:mine+1,extra:true});
+  list.forEach(r=>{
     const row=document.createElement("div"),num=document.createElement("b");
-    const dot=document.createElement("i"),name=document.createElement("span");
-    const score=document.createElement("b");
-    row.className="row"+(r.id===me?" mine":"")+(i===10?" extra":"");
-    num.textContent=(i===10?mine+1:i+1)+".";
-    dot.style.background=css(r.id);name.textContent=names.get(r.id)||"Игрок";
-    score.textContent=(r.pct/100).toFixed(r.pct>=1000?0:1)+"%";
-    row.append(num,dot,name,score);dest.append(row);
+    const fill=document.createElement("span"),label=document.createElement("span");
+    const name=document.createElement("span"),score=document.createElement("b");
+    row.className=`row rank-${r.place}`+(r.id===me?" mine":"")+(r.extra?" extra":"");
+    row.style.width=`${clamp(r.pct/maxPct*100,0,100)}%`;
+    fill.className="bar";fill.style.backgroundColor=css(r.id);
+    label.className="label";
+    label.style.color=playerTextColor(r.id);
+    num.textContent=r.place+" -";
+    score.textContent=(r.pct/100).toFixed(2)+"%";
+    const nick=names.get(r.id)||"Игрок";
+    name.className="name";name.textContent=nick;
+    const skin=skins.get(skinIds.get(r.id));
+    if(skin){
+      fill.classList.add("has-skin");
+      fill.style.backgroundImage=`url("${skin.src}")`;
+    }
+    label.append(num,score,name);
+    row.append(fill,label);dest.append(row);
   });
 }
 function chatLine(text,id=null,name=null){
@@ -523,12 +677,12 @@ function chatLine(text,id=null,name=null){
   }else{
     if(name){
       const nm=document.createElement("span");
-      nm.style.color=css(id);
+      nm.style.color="#888";
       nm.textContent=name+": ";
       row.append(nm);
     }
     const tx=document.createElement("span");
-    tx.style.color="#fff";
+    tx.style.color="#888";
     tx.textContent=text;
     row.append(tx);
   }
@@ -538,8 +692,15 @@ function chatLine(text,id=null,name=null){
 }
 function sample(p,now){
   const f=clamp((now-p.time)/120,0,1);
-  p.x=p.sx+(p.tx-p.sx)*f;p.y=p.sy+(p.ty-p.sy)*f;
+  p.bx=p.sx+(p.tx-p.sx)*f;p.by=p.sy+(p.ty-p.sy)*f;
+  const sampleDt=Math.max(0,now-(p.sampleTime??now));
+  const targetLead=Math.min(predictionPingMs/2,500);
+  p.leadMs=(p.leadMs||0)+(targetLead-(p.leadMs||0))*(1-Math.exp(-sampleDt/250));
+  p.sampleTime=now;
+  const lead=p.leadMs/1000;
   p.a=p.sa+diff(p.ta,p.sa)*f;
+  p.x=p.bx+Math.cos(p.a)*PLAYER_SPEED*lead;
+  p.y=p.by+Math.sin(p.a)*PLAYER_SPEED*lead;
 }
 function connect(){
   ws = new WebSocket("wss://server.slither.su:6001");
@@ -550,7 +711,7 @@ function connect(){
     switch(b[0]){
       case 1:
         viewW=u16(1);viewH=u16(3);online=true;$("play").disabled=false;
-        $("msg").textContent="Выбери ник и выходи на поле.";break;
+        setHelpMessage("");break;
       case 2:{
         viewX=u16(2)/8;viewY=u16(4)/8;
         const seen=new Set(),now=performance.now();
@@ -558,8 +719,9 @@ function connect(){
           const id=b[o],gen=u32(o+1),x=u16(o+5)/8,y=u16(o+7)/8;
           const a=v.getInt16(o+9,true)/9000;
           let p=players.get(id);
-          if(!p||p.gen!==gen)p={id,gen,x,y,a};else sample(p,now);
-          Object.assign(p,{sx:p.x,sy:p.y,sa:p.a,tx:x,ty:y,ta:a,time:now,
+          if(!p||p.gen!==gen)p={id,gen,x,y,a,bx:x,by:y};
+          else sample(p,now);
+          Object.assign(p,{sx:p.bx,sy:p.by,sa:p.a,tx:x,ty:y,ta:a,time:now,
             uid:u32(o+11),anchor:{x:u16(o+15)/8,y:u16(o+17)/8},
             first:!!b[o+19],dx:v.getInt8(o+20)/127,dy:v.getInt8(o+21)/127});
           players.set(id,p);seen.add(id);
@@ -582,9 +744,9 @@ function connect(){
         }
         dirty=true;break;
       }
-      case 5:reset();$("msg").textContent="Контур потерян. Нажми «Играть» для респавна.";break;
+      case 5:showDeath();break;
       case 6:
-        reset();me=b[1];$("overlay").hidden=true;$("top").hidden=false;
+        me=b[1];$("overlay").hidden=true;$("top").hidden=false;
         $("netStats").hidden=false;
         $("chat").hidden=false;$("chatBtn").hidden=false;
         $("nick").blur();table();break;
@@ -598,10 +760,81 @@ function connect(){
         for(let i=0;i<b[1];i++){
           const id=b[o++];palette.set(b.subarray(o,o+3),id*3);o+=3;
           const n=b[o++];const nick=decoder.decode(b.subarray(o,o+n));
-          names.set(id,nick);skinOwnerNames.set(id,nick);o+=n;
-          loadSkin(nick);
+          names.set(id,nick);o+=n;
         }
-        invalidateAllSkinTiles();miniDirty=true;uploadPalette();table();break;
+        let skinChanged=false;
+        if(o+2<=b.length&&b[o]===SKIN_META){
+          o++;
+          const count=b[o++],profiles=[];
+          for(let i=0;i<count&&o+2<=b.length;i++){
+            const id=b[o++],len=b[o++];
+            if(o+len>b.length)break;
+            profiles.push({id,skinId:decoder.decode(b.subarray(o,o+len))});
+            o+=len;
+          }
+          if(profiles.length===count&&o===b.length){
+            const active=new Set();
+            for(const {id,skinId} of profiles){
+              if(!activeSkinIds.has(id)){
+                skinBoundsTarget.delete(id);skinBoundsCurrent.delete(id);
+                skinBoundsVisible.delete(id);
+              }
+              active.add(id);
+              if(skinId){
+                if(skinIds.get(id)!==skinId)skinChanged=true;
+                skinIds.set(id,skinId);loadSkin(skinId);
+              }else if(skinIds.delete(id))skinChanged=true;
+            }
+            activeSkinIds.clear();
+            for(const id of active)activeSkinIds.add(id);
+          }
+        }
+        if(skinChanged)invalidateAllSkinTiles();
+        miniDirty=true;
+        uploadPalette();table();break;
+      }
+      case 24:{
+        const active=new Set();
+        let o=2;
+        for(let i=0;i<b[1]&&o+2<=b.length;i++){
+          const id=b[o++],len=b[o++];
+          if(o+len>b.length)break;
+          const skinId=decoder.decode(b.subarray(o,o+len));o+=len;
+          const wasActive=activeSkinIds.has(id);
+          if(!wasActive){
+            skinBoundsTarget.delete(id);skinBoundsCurrent.delete(id);
+            skinBoundsVisible.delete(id);
+          }
+          active.add(id);
+          if(skinId){
+            skinIds.set(id,skinId);
+            loadSkin(skinId);
+          }else skinIds.delete(id);
+        }
+        activeSkinIds.clear();
+        for(const id of active)activeSkinIds.add(id);
+        invalidateAllSkinTiles();miniDirty=true;table();break;
+      }
+      case 25:{
+        if(b.length!==2+b[1]*9)break;
+        const next=new Map();let o=2;
+        for(let i=0;i<b[1];i++){
+          const id=b[o++];
+          const bounds={x0:u16(o)*U,y0:u16(o+2)*U,
+            x1:(u16(o+4)+1)*U,y1:(u16(o+6)+1)*U};
+          o+=8;next.set(id,bounds);
+        }
+        let changed=false;
+        for(const [id,bounds] of next){
+          if(!skinBoundsVisible.has(id)||!skinBoundsCurrent.has(id)){
+            skinBoundsCurrent.set(id,{...bounds});changed=true;
+          }
+          skinBoundsTarget.set(id,bounds);
+        }
+        skinBoundsVisible.clear();
+        for(const id of next.keys())skinBoundsVisible.add(id);
+        if(changed)invalidateAllSkinTiles();
+        break;
       }
       case 10:
         rank=[];
@@ -636,6 +869,7 @@ function connect(){
         const stamp=v.getUint32(1,true);
         if(stamp!==lastPingStamp)break;
         const ping=((performance.now()>>>0)-stamp)>>>0;
+        predictionPingMs+=(ping-predictionPingMs)*.25;
         const value=$("pingValue");
         value.textContent=ping+" ms";
         value.className=ping<=80?"good":ping<=160?"warn":"bad";
@@ -645,13 +879,12 @@ function connect(){
     }
   };
   ws.onclose=()=>{
-    online=false;reset();names.clear();skinOwnerNames.clear();rank=[];
-    $("play").disabled=true;$("msg").textContent="Связь потеряна. Переподключение…";
+    online=false;reset();names.clear();skinIds.clear();rank=[];
+    $("play").disabled=true;setHelpMessage("Связь потеряна. Переподключение…");
     setTimeout(connect,1500);
   };
 }
 
-// 1. Загружаем список ников и файлов из id.txt
 function invalidateAllSkinTiles(){
   skinTiles.clear();
   for(const k of tiles.keys())dirtySkinTiles.add(k);
@@ -664,47 +897,136 @@ function invalidateSkinTile(k){
   if(y>0)dirtySkinTiles.add(k-COLS);
   if(y+1<COLS)dirtySkinTiles.add(k+COLS);
 }
-function loadSkin(nick){
-  if(!skinsLoaded||!availableSkins.has(nick)||skins.has(nick)||loadingSkins.has(nick))return;
-  loadingSkins.add(nick);
+function advanceSkinBounds(dt){
+  const factor=1-Math.exp(-dt/.22);
+  let moving=false;
+  for(const [id,target] of skinBoundsTarget){
+    const current=skinBoundsCurrent.get(id);
+    if(!current){skinBoundsCurrent.set(id,{...target});continue}
+    const keys=["x0","y0","x1","y1"];
+    const delta=Math.max(...keys.map(key=>Math.abs(target[key]-current[key])));
+    if(delta<.25){Object.assign(current,target);continue}
+    for(const key of keys)current[key]+=(target[key]-current[key])*factor;
+    moving=true;
+  }
+  return moving;
+}
+const validSkinId=id=>/^[a-zA-Z0-9_-]{1,48}$/.test(id);
+const validPickerSkinId=id=>COUNTRY_SKINS[Number(id)-1]?.id===id;
+function loadSkin(id){
+  if(!id||!validSkinId(id)||skins.has(id)||loadingSkins.has(id))return;
+  loadingSkins.add(id);
   const img=new Image();
   img.onload=()=>{
-    loadingSkins.delete(nick);skins.set(nick,img);invalidateAllSkinTiles();miniDirty=true;
+    loadingSkins.delete(id);skins.set(id,img);invalidateAllSkinTiles();miniDirty=true;table();
   };
   img.onerror=()=>{
-    loadingSkins.delete(nick);skins.set(nick,null);
+    loadingSkins.delete(id);skins.set(id,null);table();
   };
-  img.src=`skins/${encodeURIComponent(availableSkins.get(nick))}.png`;
+  img.src=`skins/${encodeURIComponent(id)}.png`;
 }
-fetch("id.txt")
-  .then(r => r.text())
-  .then(txt => {
-    const lines = txt.split("\n").map(l => l.trim()).filter(l => l.length > 0);
-    for (const line of lines) {
-      const parts = line.split(":");
-      if (parts.length >= 2) {
-        const nick = parts[0].trim();
-        const file = parts[1].trim(); // имя файла без .png
-        if (nick && file) availableSkins.set(nick, file);
-      } else if (parts.length === 1 && parts[0]) {
-        availableSkins.set(parts[0], parts[0]);
-      }
-    }
-    skinsLoaded = true;
-    for(const nick of names.values())loadSkin(nick);
-  })
-  .catch(() => {
-    console.warn("id.txt не найден, скины отключены.");
-    skinsLoaded = true;
-  });
-
-try{$("nick").value=localStorage.polyanaNick||""}catch{}
+const skinPicker=$("skinPicker");
+const skinGrid=$("skinGrid");
+const SKINS_PER_PAGE=15;
+let skinPage=0;
+function renderSkinPage(){
+  skinGrid.replaceChildren();
+  const first=skinPage*SKINS_PER_PAGE;
+  for(const country of COUNTRY_SKINS.slice(first,first+SKINS_PER_PAGE)){
+    const id=country.id;
+    const button=document.createElement("button");
+    const image=document.createElement("img"),fallback=document.createElement("span");
+    button.type="button";button.className="skin-option";button.dataset.skinId=id;
+    button.title=country?`${country.name} (${id})`:`Скин ${id}`;
+    button.setAttribute("aria-label",button.title);
+    image.alt="";image.src=`skins/${id}.png`;
+    image.onerror=()=>{image.hidden=true;fallback.hidden=false};
+    fallback.textContent=id;fallback.hidden=true;
+    button.append(image,fallback);
+    button.onclick=()=>{setSkinId(id);skinPicker.hidden=true};
+    skinGrid.append(button);
+  }
+  const pageCount=Math.ceil(COUNTRY_SKINS.length/SKINS_PER_PAGE);
+  $("skinPage").textContent=`${skinPage+1} / ${pageCount}`;
+  $("skinPrev").disabled=skinPage===0;
+  $("skinNext").disabled=skinPage>=pageCount-1;
+  for(const button of skinGrid.children)
+    button.classList.toggle("selected",button.dataset.skinId===selectedSkinId);
+}
+function defaultSkinId(){
+  return PaperCountrySkins.skinIdForLocale(navigator.language||"en");
+}
+function setSkinId(id,persist=true){
+  if(id!==""&&!validPickerSkinId(id))return;
+  selectedSkinId=id;
+  const image=$("skinPreviewImage"),fallback=$("skinPreviewFallback");
+  if(id){
+    image.hidden=false;fallback.hidden=true;
+    image.onload=()=>{if(selectedSkinId===id)fallback.hidden=true};
+    image.onerror=()=>{
+      if(selectedSkinId===id){image.hidden=true;fallback.textContent=id;fallback.hidden=false}
+    };
+    image.src=`skins/${id}.png`;
+    loadSkin(id);
+  }else{
+    image.hidden=true;image.removeAttribute("src");
+    fallback.textContent="×";fallback.hidden=false;
+  }
+  for(const button of skinGrid.children)
+    button.classList.toggle("selected",button.dataset.skinId===id);
+  if(persist)try{localStorage.polyanaSkinIdV2=id}catch{}
+}
+function sizeSkinPicker(){
+  const left=$("skinChooser").getBoundingClientRect().left;
+  const target=(matchMedia("(max-width:600px)").matches?$("play"):$("nick")).getBoundingClientRect();
+  skinPicker.style.width=`${Math.max(0,target.right-left)}px`;
+}
+let selectedSkinId=defaultSkinId();
+try{
+  $("nick").value=localStorage.polyanaNick||"";
+  const savedSkin=localStorage.polyanaSkinIdV2;
+  if(savedSkin!==undefined&&(!savedSkin||validPickerSkinId(savedSkin)))selectedSkinId=savedSkin;
+}catch{}
+renderSkinPage();
+setSkinId(selectedSkinId,false);
+$("skinPreview").onclick=()=>{
+  if(skinPicker.hidden){
+    skinPage=selectedSkinId?Math.floor((Number(selectedSkinId)-1)/SKINS_PER_PAGE):0;
+    renderSkinPage();sizeSkinPicker();skinPicker.hidden=false;
+  }else skinPicker.hidden=true;
+};
+window.addEventListener("resize",()=>{if(!skinPicker.hidden)sizeSkinPicker()});
+$("skinPrev").onclick=()=>{skinPage=Math.max(0,skinPage-1);renderSkinPage()};
+$("skinNext").onclick=()=>{
+  skinPage=Math.min(Math.ceil(COUNTRY_SKINS.length/SKINS_PER_PAGE)-1,skinPage+1);
+  renderSkinPage();
+};
+$("skinNone").onclick=()=>{setSkinId("");skinPicker.hidden=true};
+document.addEventListener("pointerdown",e=>{
+  if(!skinPicker.hidden&&!$("skinChooser").contains(e.target))skinPicker.hidden=true;
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape")skinPicker.hidden=true;
+});
+function sendPlayerProfile(){
+  const nick=$("nick").value.trim()||"Гость";
+  const skinId=selectedSkinId||"";
+  if(!validSkinId(skinId)&&skinId!=="")return;
+  try{localStorage.polyanaNick=nick;localStorage.polyanaSkinIdV2=skinId}catch{}
+  const nameBytes=new TextEncoder().encode(nick);
+  const skinBytes=new TextEncoder().encode(skinId);
+  const packet=new Uint8Array(3+nameBytes.length+skinBytes.length);
+  packet[0]=18;packet[1]=nameBytes.length;packet[2]=skinBytes.length;
+  packet.set(nameBytes,3);packet.set(skinBytes,3+nameBytes.length);
+  send(packet);
+  const legacyPacket=new Uint8Array(nameBytes.length+1);
+  legacyPacket[0]=16;legacyPacket.set(nameBytes,1);send(legacyPacket);
+  if(skinId)loadSkin(skinId);
+  if(me)$("overlay").hidden=true;
+}
 $("card").onsubmit=e=>{
   e.preventDefault();if(!online)return;
-  const nick=$("nick").value.trim()||"Гость";
-  try{localStorage.polyanaNick=nick}catch{}
-  const n=new TextEncoder().encode(nick),b=new Uint8Array(n.length+1);
-  b[0]=16;b.set(n,1);send(b);if(me)$("overlay").hidden=true;
+  sendPlayerProfile();
 };
 $("back").onclick=()=>$("overlay").hidden=true;
 
@@ -729,8 +1051,8 @@ function sendChat(){
   closeChat();
 }
 chatInput.addEventListener("keydown",e=>{
-  if(e.key==="Enter"){e.preventDefault();sendChat()}
-  else if(e.key==="Escape"){e.preventDefault();closeChat()}
+  if(e.key==="Enter"){e.preventDefault();e.stopPropagation();sendChat()}
+  else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeChat()}
 });
 chatInput.addEventListener("blur",()=>{
   if(!chatInput.hidden)closeChat();
@@ -764,14 +1086,14 @@ function drawMini(){
 
   const skinnedZones=new Map();
   for(const [k,z] of zone){
-    const nick=skinOwnerNames.get(z.id),img=skins.get(nick);
+    const img=skins.get(skinIds.get(z.id));
     if(!img)continue;
     let cells=skinnedZones.get(z.id);
     if(!cells)skinnedZones.set(z.id,cells=[]);
     cells.push(k);
   }
   for(const [id,cells] of skinnedZones){
-    const img=skins.get(skinOwnerNames.get(id));
+    const img=skins.get(skinIds.get(id));
     mctx.save();
     mctx.beginPath();
     for(const k of cells){
@@ -817,19 +1139,24 @@ function updateStats(now){
   }
   if(lastPingAt&&now-lastPingAt>3000){
     const value=$("pingValue");
-    value.textContent="--";value.className="muted";
+    value.textContent="--";value.className="muted";predictionPingMs=0;
     lastPingAt=0;
   }
 }
 
 // Each 32x32 map tile is composited once and redrawn from cache until it changes.
-function drawSkins(cx,cy){
+function drawSkins(cx,cy,dt){
   if(!skins.size)return;
-  const tileWorld=T*U,repeat=64,padding=U;
+  const moving=advanceSkinBounds(dt);
+  const tileWorld=T*U,padding=U;
   const minX=clamp(Math.floor((cx-w/(2*z))/tileWorld)-1,0,COLS-1);
   const maxX=clamp(Math.floor((cx+w/(2*z))/tileWorld)+1,0,COLS-1);
   const minY=clamp(Math.floor((cy-h/(2*z))/tileWorld)-1,0,COLS-1);
   const maxY=clamp(Math.floor((cy+h/(2*z))/tileWorld)+1,0,COLS-1);
+
+  if(moving)
+    for(let ty=minY;ty<=maxY;ty++)for(let tx=minX;tx<=maxX;tx++)
+      dirtySkinTiles.add(ty*COLS+tx);
 
   g.imageSmoothingEnabled=true;
   for(let ty=minY;ty<=maxY;ty++)for(let tx=minX;tx<=maxX;tx++){
@@ -842,8 +1169,8 @@ function drawSkins(cx,cy){
       for(let i=0;i<cells.length;i++){
         const id=cells[i];
         if(!id)continue;
-        const img=skins.get(skinOwnerNames.get(id));
-        if(!img)continue;
+        const img=skins.get(skinIds.get(id));
+        if(!img||!skinBoundsCurrent.has(id))continue;
         let indices=owners.get(id);
         if(!indices)owners.set(id,indices=[]);
         indices.push(i);
@@ -851,25 +1178,30 @@ function drawSkins(cx,cy){
 
       const overlays=[];
       for(const [id,indices] of owners){
-        const image=skins.get(skinOwnerNames.get(id));
+        const image=skins.get(skinIds.get(id));
+        const bounds=skinBoundsCurrent.get(id);
+        const boxWidth=bounds.x1-bounds.x0,boxHeight=bounds.y1-bounds.y0;
+        // Keep one cover-scaled image aligned across the whole territory.
+        const scale=Math.max(boxWidth/image.naturalWidth,boxHeight/image.naturalHeight);
+        const drawWidth=image.naturalWidth*scale,drawHeight=image.naturalHeight*scale;
+        const drawX=bounds.x0+(boxWidth-drawWidth)/2;
+        const drawY=bounds.y0+(boxHeight-drawHeight)/2;
         const buffer=document.createElement("canvas");
         buffer.width=buffer.height=tileWorld+padding*2;
         const ctx=buffer.getContext("2d");
         ctx.save();
         ctx.beginPath();
-        for(const i of indices){
-          const x=padding+(i%T)*U,y=padding+Math.floor(i/T)*U;
+        // Fill padding from neighboring same-owner cells to avoid seams between cached tiles.
+        for(let cy=-1;cy<=T;cy++)for(let cx=-1;cx<=T;cx++){
+          if(cell(tx*T+cx,ty*T+cy)!==id)continue;
+          const x=padding+cx*U,y=padding+cy*U;
           ctx.rect(x-.5,y-.5,U+1,U+1);
         }
         ctx.clip();
         ctx.imageSmoothingEnabled=true;
-        // The repeat is anchored to map coordinates, not to an owner's territory bounds.
-        ctx.imageSmoothingQuality="medium";
-        const startX=padding-(tx*tileWorld%repeat)-repeat;
-        const startY=padding-(ty*tileWorld%repeat)-repeat;
-        for(let y=startY;y<tileWorld+padding;y+=repeat)
-          for(let x=startX;x<tileWorld+padding;x+=repeat)
-            ctx.drawImage(image,x,y,repeat,repeat);
+        ctx.imageSmoothingQuality="high";
+        ctx.drawImage(image,drawX-tx*tileWorld+padding,drawY-ty*tileWorld+padding,
+          drawWidth,drawHeight);
         ctx.restore();
 
         ctx.beginPath();
@@ -883,7 +1215,7 @@ function drawSkins(cx,cy){
         }
         ctx.strokeStyle=css(id);
         ctx.lineWidth=2.2;
-        ctx.lineCap=ctx.lineJoin="round";
+        ctx.lineCap="butt";ctx.lineJoin="miter";
         ctx.stroke();
         overlays.push({x:tx*tileWorld-padding,y:ty*tileWorld-padding,buffer});
       }
@@ -918,7 +1250,7 @@ function draw(now){
     cam.x+=(self.x-cam.x)*k;
     cam.y+=(self.y-cam.y)*k;
   }
-  const cx=cam?.x??2100,cy=cam?.y??2100;
+  const cx=cam?.x??viewX,cy=cam?.y??viewY;
   gl.viewport(0,0,field.width,field.height);
   gl.uniform2f(uniforms.screen,field.width,field.height);
   gl.uniform2f(uniforms.center,cx,cy);
@@ -927,9 +1259,8 @@ function draw(now){
   
   drawMini();
 
-  if(!self)return;
   const ox=w/2-cx*z,oy=h/2-cy*z;
-  if($("overlay").hidden&&chatInput.hidden&&now-lastInput>=30){
+  if(self&&$("overlay").hidden&&chatInput.hidden&&now-lastInput>=30){
     let dx=0,dy=0;
     if(stick){dx=stick.x-stick.ox;dy=stick.y-stick.oy}
     else if(mouse){dx=mouse.x-ox-self.x*z;dy=mouse.y-oy-self.y*z}
@@ -947,31 +1278,18 @@ function draw(now){
   g.beginPath();g.rect(viewX-viewW/2,viewY-viewH/2,viewW,viewH);g.clip();
   
   // 1. Рисуем скины территорий (мировые координаты, фикс. размер)
-  drawSkins(cx,cy);
+  drawSkins(cx,cy,dt);
   
   // 2. Рисуем хвосты (плоско)
   drawTails();
   
   // 3. Головы змей (плоско)
   for(const p of players.values()){
-    let headX = p.x, headY = p.y;
-    if(p.id === me){
-      const dx = p.x - cx, dy = p.y - cy;
-      const k = 1 - Math.exp(-dt / 0.120);
-      p.headDX ??= dx;
-      p.headDY ??= dy;
-      p.headDX += (dx - p.headDX) * k;
-      p.headDY += (dy - p.headDY) * k;
-      headX = cx + p.headDX;
-      headY = cy + p.headDY;
-    }
-    g.save();g.translate(headX,headY);g.rotate(p.a);
-    g.fillStyle=css(p.id);g.strokeStyle=p.id===me?"#fff9df":"#e7efdf";
-    g.lineWidth=p.id===me?2.5:1.3;
-    
-    g.beginPath();g.roundRect(-14,-14,28,28,5.6);g.fill();g.stroke();
-    // Блик
-    g.fillStyle="#ffffff65";g.fillRect(4,-5,2,10);
+    const half=PLAYER_SIZE/2;
+    g.save();g.globalAlpha=1;g.translate(p.x,p.y);g.rotate(p.a);
+    g.fillStyle=css(p.id);g.strokeStyle=darkCss(p.id);
+    g.lineWidth=p.id===me?2:1.3;
+    g.beginPath();g.rect(-half,-half,PLAYER_SIZE,PLAYER_SIZE);g.fill();g.stroke();
     g.restore();
     
     if(p.id!==me){
@@ -1011,7 +1329,7 @@ function draw(now){
   }
 }
 try{initGL();connect();requestAnimationFrame(draw)}
-catch(e){$("msg").textContent="Не удалось открыть поле: "+e.message}
+catch(e){setHelpMessage("Не удалось открыть поле: "+e.message)}
 </script>
 </body>
 </html>
