@@ -43,33 +43,33 @@ button{cursor:pointer}
  box-shadow:0 5px 0 #a9cdb8,0 12px 28px #28534520
 }
 #top{
- position:fixed;right:0;top:8px;width:min(360px,100vw);
+ position:fixed;right:0;top:6px;width:min(270px,100vw);
  pointer-events:none;color:#342b25;
  font-family:"PT Sans Caption","Trebuchet MS",system-ui,sans-serif;font-weight:700
 }
-#rows{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+#rows{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 #top header{display:none}
 #top .row{
- position:relative;display:block;height:34px;min-width:0;overflow:visible;
- border:0;border-radius:17px 0 0 17px;color:#302720;
- font-size:clamp(14px,1.45vw,20px);font-weight:800;line-height:1
+ position:relative;display:block;height:25px;min-width:0;overflow:visible;
+ border:0;border-radius:13px 0 0 13px;color:#302720;
+ font-size:clamp(11px,1.05vw,15px);font-weight:800;line-height:1
 }
 #top .row .bar{
- position:absolute;inset:0;width:100%;height:100%;border-radius:17px 0 0 17px;
- border-bottom:4px solid #263e322e;background-color:#8acb3f;
+ position:absolute;inset:0;width:100%;height:100%;border-radius:13px 0 0 13px;
+ border-bottom:3px solid #263e322e;background-color:#8acb3f;
  background-size:cover;background-position:center;background-repeat:no-repeat;
- box-shadow:0 4px 0 #28463820
+ box-shadow:0 3px 0 #28463820;opacity:.72
 }
-#top .row .bar.has-skin{filter:brightness(.72)}
+#top .row .bar.has-skin{filter:brightness(.9);opacity:.68}
 #top .row .label{
- position:absolute;top:0;left:0;display:flex;align-items:center;gap:6px;
- width:max-content;max-width:100%;height:100%;padding:0 10px;
+ position:absolute;top:0;left:0;display:flex;align-items:center;gap:5px;
+ width:max-content;max-width:100%;height:100%;padding:0 8px;
  white-space:nowrap
 }
 #top .row .label b{flex:none;font-weight:800}
 #top .row .label .name{min-width:0;overflow:hidden;text-overflow:ellipsis}
-#top .row.extra{margin-top:40px}
-#top .row.extra .label{left:auto;right:0;max-width:min(360px,100vw)}
+#top .row.extra{margin-top:30px}
+#top .row.extra .label{left:auto;right:0;max-width:min(270px,100vw)}
 #netStats{
  position:fixed;right:16px;bottom:calc(10px + env(safe-area-inset-bottom,0px));
  z-index:12;display:flex;gap:10px;align-items:center;color:#888;
@@ -186,7 +186,6 @@ button{cursor:pointer}
  width:100%;min-width:0;max-width:100%;height:auto;aspect-ratio:1;
  margin:0;padding:0!important;box-sizing:border-box
 }
-#back{background:#ff972f!important;border-bottom-color:#ae4e0d!important;color:#422100!important}
 button:disabled{opacity:.58;cursor:wait}
 .help{min-height:20px;margin:12px 0;padding:0;border:0;color:#fff;font-size:16px;
  font-weight:800;text-shadow:0 1px 3px #000;transition:opacity .2s ease}
@@ -201,12 +200,13 @@ button:disabled{opacity:.58;cursor:wait}
  #nick{flex-basis:100px;padding:7px 9px;font-size:15px}
  #card button{min-width:88px;padding:7px 9px;font-size:19px}
  .help{min-height:18px;margin:9px 0;font-size:12px}
- #top{width:min(250px,100vw);top:4px}
- #rows{gap:4px}
- #top .row{height:28px;border-radius:14px 0 0 14px;font-size:13px}
- #top .row .bar{border-radius:14px 0 0 14px}
- #top .row .label{gap:5px;padding:0 8px}
- #top .row.extra{margin-top:28px}
+ #top{width:min(200px,100vw);top:4px}
+ #rows{gap:3px}
+ #top .row{height:21px;border-radius:11px 0 0 11px;font-size:11px}
+ #top .row .bar{border-radius:11px 0 0 11px}
+ #top .row .label{gap:4px;padding:0 7px}
+ #top .row.extra{margin-top:25px}
+ #top .row.extra .label{max-width:min(200px,100vw)}
  #chat{left:calc(8px + env(safe-area-inset-left,0px));
   top:calc(8px + env(safe-area-inset-top,0px));
   width:min(210px,54vw);max-height:min(170px,26vh);z-index:40}
@@ -262,7 +262,6 @@ button:disabled{opacity:.58;cursor:wait}
 </div>
 <input id="nick" maxlength="18" placeholder="Твой ник" autocomplete="nickname">
 <button id="play" disabled>Играть</button>
-<button type="button" id="back" hidden>Вернуться</button>
 </div>
 </form></div>
 
@@ -306,10 +305,8 @@ const U=4,T=32,CH=128,COLS=33,TEX=1056,PLAYER_SIZE=16,TAIL_WIDTH=16,PLAYER_SPEED
 const SKIN_META=0x53;
 const COUNTRY_SKINS=PaperCountrySkins.countries;
 const tiles=new Map(),lines=new Map(),players=new Map(),names=new Map();
-const zone=new Map(), skins=new Map(), skinTiles=new Map(), skinIds=new Map();
-const skinBoundsTarget=new Map(),skinBoundsCurrent=new Map();
-const activeSkinIds=new Set(),skinBoundsVisible=new Set();
-const dirtySkinTiles=new Set(), loadingSkins=new Set();
+const zone=new Map(), skins=new Map(), skinIds=new Map();
+const activeSkinIds=new Set(), loadingSkins=new Set();
 const palette=new Uint8Array(256*3),decoder=new TextDecoder();
 const blank=new Uint8Array(T*T);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -329,7 +326,11 @@ let viewW=400,viewH=200,viewX=2100,viewY=2100;
 let w=1,h=1,dpr=1,z=1,factor=1,target=1.5;
 let lastFrame=performance.now(),lastAim=null,lastInput=0;
 let fpsFrames=0,fpsMark=lastFrame,nextPing=0,lastPingStamp=0,lastPingAt=0,predictionPingMs=0;
-let rank=[],landTex,colorTex,uniforms;
+let rank=[],landTex,colorTex,atlasTex,slotTex,uniforms;
+// 128px cells keep the flag downscale close to on-screen size, and mipmaps remove shimmer while the camera moves.
+const ATLAS_CELL=128,ATLAS_MAX=2048,ATLAS_PAD=2;
+const skinSlots=new Map(),slotSkins=[],ownerSlots=new Uint8Array(256);
+let atlasGrid=16,atlasCapacity=256;
 let dirty=true,geometry=new Map();
 let miniDirty=true;
 
@@ -346,11 +347,11 @@ function shader(type,src){
   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
   return s;
 }
-function texture(slot,width,height,format,data){
+function texture(slot,width,height,format,data,filter=gl.NEAREST){
   gl.activeTexture(gl.TEXTURE0+slot);
   const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.texImage2D(gl.TEXTURE_2D,0,format,width,height,0,format,gl.UNSIGNED_BYTE,data);
@@ -358,6 +359,9 @@ function texture(slot,width,height,format,data){
 }
 function initGL(){
   if(!gl)throw Error("Нужен браузер с включённым WebGL.");
+  const atlasSize=Math.min(ATLAS_MAX,gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  atlasGrid=Math.max(1,Math.floor(atlasSize/ATLAS_CELL));
+  atlasCapacity=atlasGrid*atlasGrid;
   const p=gl.createProgram();
   gl.attachShader(p,shader(gl.VERTEX_SHADER,`
     attribute vec2 pos;
@@ -365,26 +369,61 @@ function initGL(){
   `));
   gl.attachShader(p,shader(gl.FRAGMENT_SHADER,`
     precision highp float;
-    uniform sampler2D land,colors;
+    uniform sampler2D land,colors,atlas,slotMap;
     uniform vec2 screen,center;
     uniform float scale;
+    const vec3 OCEAN=vec3(.17647,.41176,.59608);
     float idAt(vec2 q){return texture2D(land,(q+.5)/1056.).r;}
     vec3 tint(float id,vec3 floorC){
       if(id<.001)return floorC;
       return mix(floorC,texture2D(colors,vec2((id*255.+.5)/256.,.5)).rgb,.75);
     }
-    void main(){
-      vec2 p=center+vec2(gl_FragCoord.x-screen.x*.5,
-                         screen.y*.5-gl_FragCoord.y)/scale;
-      float radius=length(p-vec2(2100.));
-      if(radius>2092.){
-        gl_FragColor=vec4(vec3(.17647,.41176,.59608),1.);
-        return;
-      }
+    vec3 shade(vec2 p){
       float id=idAt(floor(p/4.));
       vec3 floorC=vec3(.906,1.,.957);
       vec3 col=tint(id,floorC);
-      col=mix(col,vec3(.17647,.41176,.59608),step(2088.,radius));
+      if(id>.001){
+        // Territory colors are 70% darker, so flags and borders stay readable.
+        col*=.3;
+        vec2 idUV=vec2((id*255.+.5)/256.,.5);
+        float slot=floor(texture2D(slotMap,idUV).r*255.+.5);
+        if(slot>.5){
+          float s=slot-1.;
+          vec2 cell=vec2(mod(s,${atlasGrid}.0),floor(s/${atlasGrid}.0));
+          // Flags live in a fixed world-space layer: 20x20 flags stepping every 30px, so the gap between them is 10px.
+          vec2 local=(fract(p/30.)-0.16666667)/0.66666667;
+          if(all(greaterThanEqual(local,vec2(0.)))&&all(lessThanEqual(local,vec2(1.)))){
+            // Sample inside the padded area so mip levels never blend neighboring atlas cells.
+            vec2 uv=local*${(ATLAS_CELL-ATLAS_PAD*2)/ATLAS_CELL}+${ATLAS_PAD/ATLAS_CELL};
+            vec4 flag=texture2D(atlas,(cell+uv)/${atlasGrid}.0);
+            // 5px rounded corners on the 20px flag, antialiased in screen space.
+            float cornerR=5./20.;
+            vec2 cornerQ=abs(local-.5)-(.5-cornerR);
+            float cornerD=length(max(cornerQ,0.))-cornerR;
+            float cornerA=1.-smoothstep(-.05/scale,.05/scale,cornerD);
+            col=mix(col,flag.rgb,flag.a*.82*cornerA);
+          }
+          float pad=1.1;
+          float edge=max(max(abs(idAt(floor((p+vec2(pad,0.))/4.))-id),
+                             abs(idAt(floor((p-vec2(pad,0.))/4.))-id)),
+                         max(abs(idAt(floor((p+vec2(0.,pad))/4.))-id),
+                             abs(idAt(floor((p-vec2(0.,pad))/4.))-id)));
+          vec3 border=texture2D(colors,idUV).rgb*.45;
+          col=mix(col,border,step(.0001,edge)*.9);
+        }
+      }
+      return col;
+    }
+    void main(){
+      vec2 p=center+vec2(gl_FragCoord.x-screen.x*.5,
+                         screen.y*.5-gl_FragCoord.y)/scale;
+      // Rotated-grid 4x supersampling: edges, borders, flags and the map rim are averaged inside one world pixel, so nothing crawls or flickers while the camera moves.
+      float px=1./scale;
+      vec2 o=vec2(px*.125,px*.375);
+      vec3 col=shade(p+o)+shade(p-o)+shade(p+vec2(o.y,-o.x))+shade(p-vec2(o.y,-o.x));
+      col*=.25;
+      float radius=length(p-vec2(2100.));
+      col=mix(col,OCEAN,smoothstep(2087.5,2088.5,radius));
       gl_FragColor=vec4(col,1.);
     }
   `));
@@ -396,13 +435,22 @@ function initGL(){
   const pos=gl.getAttribLocation(p,"pos");
   gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
   landTex=texture(0,TEX,TEX,gl.LUMINANCE,null);
   colorTex=texture(1,256,1,gl.RGB,palette);
+  atlasTex=texture(2,atlasSize,atlasSize,gl.RGBA,null,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.activeTexture(gl.TEXTURE0+2);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  slotTex=texture(3,256,1,gl.LUMINANCE,new Uint8Array(256));
   uniforms={};
   for(const k of ["screen","center","scale"])
     uniforms[k]=gl.getUniformLocation(p,k);
   gl.uniform1i(gl.getUniformLocation(p,"land"),0);
   gl.uniform1i(gl.getUniformLocation(p,"colors"),1);
+  gl.uniform1i(gl.getUniformLocation(p,"atlas"),2);
+  gl.uniform1i(gl.getUniformLocation(p,"slotMap"),3);
 }
 function uploadTile(k,bytes){
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,landTex);
@@ -623,19 +671,17 @@ addEventListener("blur",()=>{mouse=stick=null});
 function reset(){
   for(const k of tiles.keys())uploadTile(k,blank);
   tiles.clear();lines.clear();geometry.clear();players.clear();zone.clear();
-  skinBoundsTarget.clear();skinBoundsCurrent.clear();
-  activeSkinIds.clear();skinBoundsVisible.clear();
-  skinTiles.clear();dirtySkinTiles.clear();dirty=true;
+  activeSkinIds.clear();releaseSkinSlots();dirty=true;
   me=0;cam=mouse=stick=null;lastAim=null;miniDirty=true;
   $("netStats").hidden=true;
-  $("overlay").hidden=false;$("top").hidden=true;$("back").hidden=true;
+  $("overlay").hidden=false;$("top").hidden=true;
   $("chat").hidden=true;$("chatInput").hidden=true;$("chatBtn").hidden=true;
   $("chatLog").replaceChildren();
 }
 function showDeath(){
   if(me)players.delete(me);
   me=0;mouse=stick=null;lastAim=null;miniDirty=true;
-  $("overlay").hidden=false;$("back").hidden=true;
+  $("overlay").hidden=false;
   $("netStats").hidden=true;$("chatInput").hidden=true;$("chatBtn").hidden=true;
   $("chatInput").value="";
   $("chatInput").blur();
@@ -675,14 +721,12 @@ function chatLine(text,id=null,name=null){
     row.className="sys";
     row.textContent=text;
   }else{
-    if(name){
-      const nm=document.createElement("span");
-      nm.style.color="#888";
-      nm.textContent=name+": ";
-      row.append(nm);
-    }
+    const nm=document.createElement("span");
+    nm.style.color=playerTextColor(id);
+    nm.textContent=(name||"Игрок")+": ";
+    row.append(nm);
     const tx=document.createElement("span");
-    tx.style.color="#888";
+    tx.style.color="#527568";
     tx.textContent=text;
     row.append(tx);
   }
@@ -732,7 +776,7 @@ function connect(){
       case 3:{
         const k=u16(1),a=new Uint8Array(T*T);let n=0;
         for(let o=3;o<b.length;o+=3){const len=u16(o+1);a.fill(b[o],n,n+len);n+=len}
-        tiles.set(k,a);uploadTile(k,a);invalidateSkinTile(k);dirty=true;break;
+        tiles.set(k,a);uploadTile(k,a);dirty=true;break;
       }
       case 4:{
         const k=u16(1),uid=u32(3);
@@ -752,7 +796,7 @@ function connect(){
         $("nick").blur();table();break;
       case 7:{
         const k=u16(1);tiles.delete(k);lines.delete(k);uploadTile(k,blank);
-        invalidateSkinTile(k);dirty=true;break;
+        dirty=true;break;
       }
       case 8:lines.get(u16(1))?.delete(u32(3));dirty=true;break;
       case 9:{
@@ -762,7 +806,6 @@ function connect(){
           const n=b[o++];const nick=decoder.decode(b.subarray(o,o+n));
           names.set(id,nick);o+=n;
         }
-        let skinChanged=false;
         if(o+2<=b.length&&b[o]===SKIN_META){
           o++;
           const count=b[o++],profiles=[];
@@ -773,68 +816,32 @@ function connect(){
             o+=len;
           }
           if(profiles.length===count&&o===b.length){
-            const active=new Set();
-            for(const {id,skinId} of profiles){
-              if(!activeSkinIds.has(id)){
-                skinBoundsTarget.delete(id);skinBoundsCurrent.delete(id);
-                skinBoundsVisible.delete(id);
-              }
-              active.add(id);
-              if(skinId){
-                if(skinIds.get(id)!==skinId)skinChanged=true;
-                skinIds.set(id,skinId);loadSkin(skinId);
-              }else if(skinIds.delete(id))skinChanged=true;
-            }
             activeSkinIds.clear();
-            for(const id of active)activeSkinIds.add(id);
+            for(const {id,skinId} of profiles){
+              activeSkinIds.add(id);
+              if(skinId){skinIds.set(id,skinId);loadSkin(skinId)}
+              else skinIds.delete(id);
+            }
+            syncSkinSlots();
           }
         }
-        if(skinChanged)invalidateAllSkinTiles();
         miniDirty=true;
         uploadPalette();table();break;
       }
       case 24:{
-        const active=new Set();
+        activeSkinIds.clear();
         let o=2;
         for(let i=0;i<b[1]&&o+2<=b.length;i++){
           const id=b[o++],len=b[o++];
           if(o+len>b.length)break;
           const skinId=decoder.decode(b.subarray(o,o+len));o+=len;
-          const wasActive=activeSkinIds.has(id);
-          if(!wasActive){
-            skinBoundsTarget.delete(id);skinBoundsCurrent.delete(id);
-            skinBoundsVisible.delete(id);
-          }
-          active.add(id);
+          activeSkinIds.add(id);
           if(skinId){
             skinIds.set(id,skinId);
             loadSkin(skinId);
           }else skinIds.delete(id);
         }
-        activeSkinIds.clear();
-        for(const id of active)activeSkinIds.add(id);
-        invalidateAllSkinTiles();miniDirty=true;table();break;
-      }
-      case 25:{
-        if(b.length!==2+b[1]*9)break;
-        const next=new Map();let o=2;
-        for(let i=0;i<b[1];i++){
-          const id=b[o++];
-          const bounds={x0:u16(o)*U,y0:u16(o+2)*U,
-            x1:(u16(o+4)+1)*U,y1:(u16(o+6)+1)*U};
-          o+=8;next.set(id,bounds);
-        }
-        let changed=false;
-        for(const [id,bounds] of next){
-          if(!skinBoundsVisible.has(id)||!skinBoundsCurrent.has(id)){
-            skinBoundsCurrent.set(id,{...bounds});changed=true;
-          }
-          skinBoundsTarget.set(id,bounds);
-        }
-        skinBoundsVisible.clear();
-        for(const id of next.keys())skinBoundsVisible.add(id);
-        if(changed)invalidateAllSkinTiles();
-        break;
+        syncSkinSlots();miniDirty=true;table();break;
       }
       case 10:
         rank=[];
@@ -885,31 +892,74 @@ function connect(){
   };
 }
 
-function invalidateAllSkinTiles(){
-  skinTiles.clear();
-  for(const k of tiles.keys())dirtySkinTiles.add(k);
+function uploadOwnerSlots(){
+  if(!slotTex)return;
+  gl.activeTexture(gl.TEXTURE0+3);gl.bindTexture(gl.TEXTURE_2D,slotTex);
+  gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,256,1,gl.LUMINANCE,gl.UNSIGNED_BYTE,ownerSlots);
 }
-function invalidateSkinTile(k){
-  const x=k%COLS,y=Math.floor(k/COLS);
-  dirtySkinTiles.add(k);
-  if(x>0)dirtySkinTiles.add(k-1);
-  if(x+1<COLS)dirtySkinTiles.add(k+1);
-  if(y>0)dirtySkinTiles.add(k-COLS);
-  if(y+1<COLS)dirtySkinTiles.add(k+COLS);
-}
-function advanceSkinBounds(dt){
-  const factor=1-Math.exp(-dt/.22);
-  let moving=false;
-  for(const [id,target] of skinBoundsTarget){
-    const current=skinBoundsCurrent.get(id);
-    if(!current){skinBoundsCurrent.set(id,{...target});continue}
-    const keys=["x0","y0","x1","y1"];
-    const delta=Math.max(...keys.map(key=>Math.abs(target[key]-current[key])));
-    if(delta<.25){Object.assign(current,target);continue}
-    for(const key of keys)current[key]+=(target[key]-current[key])*factor;
-    moving=true;
+function neededSkinIds(){
+  const needed=new Set();
+  for(const id of activeSkinIds){
+    const skinId=skinIds.get(id);
+    if(skinId&&skins.get(skinId))needed.add(skinId);
   }
-  return moving;
+  return needed;
+}
+function writeAtlasSlot(slot,img){
+  const col=slot%atlasGrid,row=Math.floor(slot/atlasGrid);
+  const sw=img.naturalWidth||img.width,sh=img.naturalHeight||img.height;
+  const inner=ATLAS_CELL-ATLAS_PAD*2;
+  if(!writeAtlasSlot.scratch){
+    writeAtlasSlot.scratch=document.createElement("canvas");
+    writeAtlasSlot.scratch.width=writeAtlasSlot.scratch.height=ATLAS_CELL;
+  }
+  const ctx=writeAtlasSlot.scratch.getContext("2d");
+  ctx.clearRect(0,0,ATLAS_CELL,ATLAS_CELL);
+  const scale=Math.max(inner/sw,inner/sh);
+  const dw=sw*scale,dh=sh*scale;
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+  ctx.drawImage(img,(ATLAS_CELL-dw)/2,(ATLAS_CELL-dh)/2,dw,dh);
+  gl.activeTexture(gl.TEXTURE0+2);gl.bindTexture(gl.TEXTURE_2D,atlasTex);
+  gl.texSubImage2D(gl.TEXTURE_2D,0,col*ATLAS_CELL,row*ATLAS_CELL,
+                   gl.RGBA,gl.UNSIGNED_BYTE,writeAtlasSlot.scratch);
+  gl.generateMipmap(gl.TEXTURE_2D);
+}
+function allocateAtlasSlot(skinId,needed){
+  let slot=slotSkins.indexOf(null);
+  if(slot<0&&slotSkins.length<atlasCapacity){slot=slotSkins.length;slotSkins.push(null)}
+  if(slot<0){
+    for(let i=0;i<slotSkins.length;i++){
+      if(slotSkins[i]&&!needed.has(slotSkins[i])){
+        skinSlots.delete(slotSkins[i]);slotSkins[i]=null;slot=i;break;
+      }
+    }
+  }
+  if(slot<0)return -1;
+  slotSkins[slot]=skinId;skinSlots.set(skinId,slot);
+  return slot;
+}
+// Keep only active flags in the GPU atlas; regions change only when a flag loads or a player changes it.
+function syncSkinSlots(){
+  const needed=neededSkinIds();
+  for(const skinId of needed){
+    if(skinSlots.has(skinId))continue;
+    const img=skins.get(skinId);
+    if(!img)continue;
+    const slot=allocateAtlasSlot(skinId,needed);
+    if(slot>=0)writeAtlasSlot(slot,img);
+  }
+  let changed=false;
+  const next=new Uint8Array(256);
+  for(const id of activeSkinIds){
+    const slot=skinSlots.get(skinIds.get(id));
+    if(slot!==undefined)next[id]=slot+1;
+  }
+  for(let i=0;i<256;i++)if(next[i]!==ownerSlots[i]){ownerSlots[i]=next[i];changed=true}
+  if(changed)uploadOwnerSlots();
+}
+function releaseSkinSlots(){
+  ownerSlots.fill(0);
+  uploadOwnerSlots();
 }
 const validSkinId=id=>/^[a-zA-Z0-9_-]{1,48}$/.test(id);
 const validPickerSkinId=id=>COUNTRY_SKINS[Number(id)-1]?.id===id;
@@ -918,10 +968,10 @@ function loadSkin(id){
   loadingSkins.add(id);
   const img=new Image();
   img.onload=()=>{
-    loadingSkins.delete(id);skins.set(id,img);invalidateAllSkinTiles();miniDirty=true;table();
+    loadingSkins.delete(id);skins.set(id,img);syncSkinSlots();miniDirty=true;table();
   };
   img.onerror=()=>{
-    loadingSkins.delete(id);skins.set(id,null);table();
+    loadingSkins.delete(id);skins.set(id,null);syncSkinSlots();table();
   };
   img.src=`skins/${encodeURIComponent(id)}.png`;
 }
@@ -1005,8 +1055,26 @@ $("skinNone").onclick=()=>{setSkinId("");skinPicker.hidden=true};
 document.addEventListener("pointerdown",e=>{
   if(!skinPicker.hidden&&!$("skinChooser").contains(e.target))skinPicker.hidden=true;
 });
+function openMenu(){
+  if(!me||!online)return;
+  skinPicker.hidden=true;
+  $("overlay").hidden=false;
+}
+function closeMenu(){
+  skinPicker.hidden=true;
+  $("overlay").hidden=true;
+}
+function toggleMenu(){
+  if(!online)return;
+  if($("overlay").hidden)openMenu();
+  else if(me)closeMenu();
+}
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape")skinPicker.hidden=true;
+  if(e.key!=="Escape")return;
+  if(!skinPicker.hidden){skinPicker.hidden=true;return}
+  if(e.target===$("nick"))return;
+  e.preventDefault();
+  toggleMenu();
 });
 function sendPlayerProfile(){
   const nick=$("nick").value.trim()||"Гость";
@@ -1022,13 +1090,12 @@ function sendPlayerProfile(){
   const legacyPacket=new Uint8Array(nameBytes.length+1);
   legacyPacket[0]=16;legacyPacket.set(nameBytes,1);send(legacyPacket);
   if(skinId)loadSkin(skinId);
-  if(me)$("overlay").hidden=true;
+  if(me)closeMenu();
 }
 $("card").onsubmit=e=>{
   e.preventDefault();if(!online)return;
   sendPlayerProfile();
 };
-$("back").onclick=()=>$("overlay").hidden=true;
 
 const chatInput=$("chatInput");
 function openChat(){
@@ -1144,98 +1211,6 @@ function updateStats(now){
   }
 }
 
-// Each 32x32 map tile is composited once and redrawn from cache until it changes.
-function drawSkins(cx,cy,dt){
-  if(!skins.size)return;
-  const moving=advanceSkinBounds(dt);
-  const tileWorld=T*U,padding=U;
-  const minX=clamp(Math.floor((cx-w/(2*z))/tileWorld)-1,0,COLS-1);
-  const maxX=clamp(Math.floor((cx+w/(2*z))/tileWorld)+1,0,COLS-1);
-  const minY=clamp(Math.floor((cy-h/(2*z))/tileWorld)-1,0,COLS-1);
-  const maxY=clamp(Math.floor((cy+h/(2*z))/tileWorld)+1,0,COLS-1);
-
-  if(moving)
-    for(let ty=minY;ty<=maxY;ty++)for(let tx=minX;tx<=maxX;tx++)
-      dirtySkinTiles.add(ty*COLS+tx);
-
-  g.imageSmoothingEnabled=true;
-  for(let ty=minY;ty<=maxY;ty++)for(let tx=minX;tx<=maxX;tx++){
-    const k=ty*COLS+tx;
-    if(dirtySkinTiles.has(k)){
-      dirtySkinTiles.delete(k);
-      const cells=tiles.get(k);
-      if(!cells){skinTiles.delete(k);continue}
-      const owners=new Map();
-      for(let i=0;i<cells.length;i++){
-        const id=cells[i];
-        if(!id)continue;
-        const img=skins.get(skinIds.get(id));
-        if(!img||!skinBoundsCurrent.has(id))continue;
-        let indices=owners.get(id);
-        if(!indices)owners.set(id,indices=[]);
-        indices.push(i);
-      }
-
-      const overlays=[];
-      for(const [id,indices] of owners){
-        const image=skins.get(skinIds.get(id));
-        const bounds=skinBoundsCurrent.get(id);
-        const boxWidth=bounds.x1-bounds.x0,boxHeight=bounds.y1-bounds.y0;
-        // Keep one cover-scaled image aligned across the whole territory.
-        const scale=Math.max(boxWidth/image.naturalWidth,boxHeight/image.naturalHeight);
-        const drawWidth=image.naturalWidth*scale,drawHeight=image.naturalHeight*scale;
-        const drawX=bounds.x0+(boxWidth-drawWidth)/2;
-        const drawY=bounds.y0+(boxHeight-drawHeight)/2;
-        const buffer=document.createElement("canvas");
-        buffer.width=buffer.height=tileWorld+padding*2;
-        const ctx=buffer.getContext("2d");
-        ctx.save();
-        ctx.beginPath();
-        // Fill padding from neighboring same-owner cells to avoid seams between cached tiles.
-        for(let cy=-1;cy<=T;cy++)for(let cx=-1;cx<=T;cx++){
-          if(cell(tx*T+cx,ty*T+cy)!==id)continue;
-          const x=padding+cx*U,y=padding+cy*U;
-          ctx.rect(x-.5,y-.5,U+1,U+1);
-        }
-        ctx.clip();
-        ctx.imageSmoothingEnabled=true;
-        ctx.imageSmoothingQuality="high";
-        ctx.drawImage(image,drawX-tx*tileWorld+padding,drawY-ty*tileWorld+padding,
-          drawWidth,drawHeight);
-        ctx.restore();
-
-        ctx.beginPath();
-        for(const i of indices){
-          const x=padding+(i%T)*U,y=padding+Math.floor(i/T)*U;
-          const gx=tx*T+i%T,gy=ty*T+Math.floor(i/T);
-          if(cell(gx-1,gy)!==id){ctx.moveTo(x,y);ctx.lineTo(x,y+U)}
-          if(cell(gx+1,gy)!==id){ctx.moveTo(x+U,y);ctx.lineTo(x+U,y+U)}
-          if(cell(gx,gy-1)!==id){ctx.moveTo(x,y);ctx.lineTo(x+U,y)}
-          if(cell(gx,gy+1)!==id){ctx.moveTo(x,y+U);ctx.lineTo(x+U,y+U)}
-        }
-        ctx.strokeStyle=css(id);
-        ctx.lineWidth=2.2;
-        ctx.lineCap="butt";ctx.lineJoin="miter";
-        ctx.stroke();
-        overlays.push({x:tx*tileWorld-padding,y:ty*tileWorld-padding,buffer});
-      }
-      skinTiles.set(k,overlays);
-    }
-
-    const overlays=skinTiles.get(k);
-    if(overlays)for(const overlay of overlays)
-      g.drawImage(overlay.buffer,overlay.x,overlay.y,tileWorld+padding*2,tileWorld+padding*2);
-  }
-
-  for(const k of skinTiles.keys()){
-    const tx=k%COLS,ty=Math.floor(k/COLS);
-    if(tx<minX||tx>maxX||ty<minY||ty>maxY){
-      skinTiles.delete(k);
-      dirtySkinTiles.add(k);
-    }
-  }
-}
-
 function draw(now){
   requestAnimationFrame(draw);
   updateStats(now);
@@ -1254,8 +1229,9 @@ function draw(now){
   gl.viewport(0,0,field.width,field.height);
   gl.uniform2f(uniforms.screen,field.width,field.height);
   gl.uniform2f(uniforms.center,cx,cy);
-  gl.uniform1f(uniforms.scale,z*dpr);gl.drawArrays(gl.TRIANGLES,0,3);
-  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+  const sx=field.width/w,sy=field.height/h;
+  gl.uniform1f(uniforms.scale,z*sx);gl.drawArrays(gl.TRIANGLES,0,3);
+  g.setTransform(sx,0,0,sy,0,0);g.clearRect(0,0,w,h);
   
   drawMini();
 
@@ -1277,10 +1253,7 @@ function draw(now){
   g.save();g.translate(ox,oy);g.scale(z,z);
   g.beginPath();g.rect(viewX-viewW/2,viewY-viewH/2,viewW,viewH);g.clip();
   
-  // 1. Рисуем скины территорий (мировые координаты, фикс. размер)
-  drawSkins(cx,cy,dt);
-  
-  // 2. Рисуем хвосты (плоско)
+  // 1. Рисуем хвосты (плоско)
   drawTails();
   
   // 3. Головы змей (плоско)
